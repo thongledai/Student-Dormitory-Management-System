@@ -1,0 +1,37 @@
+import json
+import logging
+
+from backend.config.settings import settings
+from backend.config.database import check_connection
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+
+def lambda_handler(event, context):
+    try:
+        database_ok = check_connection()
+
+    except Exception:
+        logger.exception("Database health check failed")
+        database_ok = False
+
+    response_body = {
+        "application": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "status": "UP" if database_ok else "DOWN",
+        "database": "CONNECTED" if database_ok else "DISCONNECTED"
+    }
+
+    return {
+        "statusCode": 200 if database_ok else 503,
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "body": json.dumps(response_body)
+    }
+
+
+if __name__ == "__main__":
+    response = lambda_handler({}, None)
+    print(json.dumps(response, indent=4))
