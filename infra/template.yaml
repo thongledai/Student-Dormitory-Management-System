@@ -1,0 +1,189 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Student Dormitory Management System
+  Serverless Backend Infrastructure
+
+# ========================================
+# PARAMETERS
+# ========================================
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+
+  DBHost:
+    Type: String
+    Description: Amazon RDS MySQL endpoint
+
+  DBPort:
+    Type: String
+    Default: "3306"
+
+  DBName:
+    Type: String
+    Default: dormitory_management
+
+  DBUser:
+    Type: String
+    Default: dormitory_app
+
+  DBPassword:
+    Type: String
+    NoEcho: true
+
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Private subnets for Lambda
+
+  LambdaSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+
+# ========================================
+# GLOBAL CONFIGURATION
+# ========================================
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 30
+    MemorySize: 256
+
+    Architectures:
+      - x86_64
+
+    Environment:
+      Variables:
+        APP_NAME: Student Dormitory Management System
+        APP_ENV: !Ref Environment
+        APP_VERSION: "0.1.0"
+
+        DB_HOST: !Ref DBHost
+        DB_PORT: !Ref DBPort
+        DB_NAME: !Ref DBName
+        DB_USER: !Ref DBUser
+        DB_PASSWORD: !Ref DBPassword
+
+    VpcConfig:
+      SubnetIds: !Ref PrivateSubnetIds
+      SecurityGroupIds:
+        - !Ref LambdaSecurityGroupId
+
+# ========================================
+# RESOURCES
+# ========================================
+Resources:
+  # API Gateway
+  DormitoryApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub sdms-api-${Environment}
+      StageName: !Ref Environment
+
+      Auth:
+        DefaultAuthorizer: AWS_IAM
+
+      EndpointConfiguration:
+        Type: REGIONAL
+
+  # Health Check Lambda
+  HealthFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      FunctionName: !Sub sdms-health-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.health.lambda_handler
+
+      Description: Check application and database health
+
+      Events:
+        HealthApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /health
+            Method: GET
+
+  # Building Management Lambda
+  BuildingFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      FunctionName: !Sub sdms-building-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.building.lambda_handler
+
+      Description: Building management CRUD API
+
+      Events:
+        GetBuildings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings
+            Method: GET
+
+        CreateBuilding:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings
+            Method: POST
+
+        GetBuilding:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings/{id}
+            Method: GET
+
+        UpdateBuilding:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings/{id}
+            Method: PUT
+
+        PatchBuilding:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings/{id}
+            Method: PATCH
+
+        DeleteBuilding:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /buildings/{id}
+            Method: DELETE
+
+# ========================================
+# OUTPUTS
+# ========================================
+Outputs:
+  ApiUrl:
+    Description: API Gateway base URL
+    Value: !Sub "https://${DormitoryApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}"
+
+  HealthApiUrl:
+    Description: Health Check endpoint
+    Value: !Sub "https://${DormitoryApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}/health"
+
+  BuildingApiUrl:
+    Description: Building management endpoint
+    Value: !Sub "https://${DormitoryApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}/buildings"
+
+  HealthFunctionArn:
+    Description: Health Lambda ARN
+    Value: !GetAtt HealthFunction.Arn
+
+  BuildingFunctionArn:
+    Description: Building Lambda ARN
+    Value: !GetAtt BuildingFunction.Arn
