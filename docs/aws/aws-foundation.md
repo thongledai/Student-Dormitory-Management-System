@@ -16,6 +16,21 @@ Tài liệu ghi lại bước chuẩn bị môi trường AWS cho dự án **Stu
 
 AWS Learner Lab sử dụng phiên và thông tin xác thực tạm thời. Khi phiên hết hạn, cần khởi động lại lab và lấy thông tin xác thực mới theo hướng dẫn của môi trường học tập. Không lưu access key, secret key hoặc session token vào repository, ảnh chia sẻ hay tài liệu.
 
+## Tiến độ kiểm tra AWS CLI
+
+Ảnh chụp ngày 11/12/2026 ghi nhận profile `learner-lab` đã gọi STS thành công. Region hiển thị là `us-east-1`; ảnh cho thấy giá trị Region đến từ biến môi trường. Hướng dẫn thiết lập và chạy lại các lệnh nằm trong [aws-cli-setup.md](aws-cli-setup.md).
+
+| Hạng mục                          | Tiến độ theo ảnh minh chứng                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Danh tính và IAM                  | Đã kiểm tra danh tính phiên, `LabRole` và 7 managed policy được gắn. Chưa xác nhận đầy đủ quyền triển khai.                 |
+| Mạng                              | Đã liệt kê VPC mặc định, 6 subnet và security group mặc định. Chưa xác nhận subnet riêng hoặc kết nối đến MySQL.            |
+| S3, Lambda và API Gateway         | Danh sách bucket rỗng; có 5 Lambda được liệt kê nhưng chưa thấy tên Lambda SDMS; danh sách REST API và API Gateway v2 rỗng. |
+| RDS                               | Chưa có kết quả rõ ràng trong ảnh; cần chạy lại và chụp kết quả.                                                            |
+| CloudFormation và CloudWatch Logs | Có một stack `CREATE_COMPLETE` với tên khác `sdms-dev` và 3 nhóm log Lambda; chưa có minh chứng triển khai SDMS.            |
+| Quyền tạo VPC                     | Chưa có minh chứng dry run: ảnh hiện tại chụp `git push`. Cần chạy lại dry run và chụp phản hồi.                            |
+
+Các kết quả liệt kê chỉ phản ánh phạm vi và thời điểm kiểm tra. Chưa thể kết luận hệ thống SDMS đã triển khai, API hoạt động hoặc kết nối cơ sở dữ liệu thành công.
+
 ## 3. Kiểm tra IAM
 
 Trang IAM xác nhận có role `LabRole`. Trong phần trust relationships, danh sách principal hiển thị có `lambda.amazonaws.com`; điều này cho thấy Lambda nằm trong các dịch vụ được tin cậy trên phần policy nhìn thấy, nhưng không tự chứng minh role có đủ quyền cho mọi thao tác của ứng dụng.
@@ -61,9 +76,18 @@ Các thành phần trên là cấu hình trong repository; chưa có minh chứn
 
 ## 6. Minh chứng
 
-| Minh chứng                                                                       | Nội dung                                             |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| [AWS Console Home](../evidence/aws-foundation/02-aws-console-home.jpg)           | Console và Region N. Virginia.                       |
-| [IAM LabRole](../evidence/aws-foundation/03-iam-lab-role.jpg)                    | Thông tin role và lỗi Access Analyzer được quan sát. |
-| [Trust relationships](../evidence/aws-foundation/04-iam-trust-relationships.jpg) | Phần danh sách trusted entities có Lambda.           |
-| [Permissions](../evidence/aws-foundation/05-iam-permissions.jpg)                 | Danh sách 7 managed policy gắn với role.             |
+| Minh chứng                                                                               | Nội dung                                             |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [AWS Console Home](../evidence/aws-foundation/02-aws-console-home.jpg)                   | Console và Region N. Virginia.                       |
+| [IAM LabRole](../evidence/aws-foundation/03-iam-lab-role.jpg)                            | Thông tin role và lỗi Access Analyzer được quan sát. |
+| [Trust relationships](../evidence/aws-foundation/04-iam-trust-relationships.jpg)         | Phần danh sách trusted entities có Lambda.           |
+| [Permissions](../evidence/aws-foundation/05-iam-permissions.jpg)                         | Danh sách 7 managed policy gắn với role.             |
+| [AWS CLI identity](../evidence/aws-foundation/06-aws-cli-identity.png)                   | Profile, Region được dùng và danh tính STS.          |
+| [AWS CLI IAM](../evidence/aws-foundation/07-aws-cli-iam-check.jpg.png)                   | `LabRole` và các managed policy được gắn.            |
+| [AWS CLI VPC](../evidence/aws-foundation/08-aws-cli-vpc-check.png)                       | VPC, subnet và security group được liệt kê.          |
+| [AWS CLI S3](../evidence/aws-foundation/09-aws-cli-s3-check.png)                         | Danh sách bucket rỗng.                               |
+| [AWS CLI Lambda](../evidence/aws-foundation/10-aws-cli-lambda-check.png)                 | Danh sách Lambda được tìm thấy.                      |
+| [AWS CLI API Gateway](../evidence/aws-foundation/11-aws-cli-api-gateway-check.png)       | Danh sách REST API và API Gateway v2 rỗng.           |
+| [AWS CLI RDS](../evidence/aws-foundation/12-aws-cli-rds-check.png)                       | Chưa thấy kết quả; cần chụp lại.                     |
+| [AWS CLI CloudFormation](../evidence/aws-foundation/13-aws-cli-cloudformation-check.png) | Một stack hoàn tất, tên khác `sdms-dev`.             |
+| [AWS CLI CloudWatch Logs](../evidence/aws-foundation/14-aws-cli-cloudwatch-check.png)    | Ba nhóm log Lambda được liệt kê.                     |
