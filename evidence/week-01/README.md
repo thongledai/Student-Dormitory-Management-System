@@ -152,3 +152,56 @@
 
 ![RDS Outbound Rules](aws/security_group/aws-rds-sg-outbound.png)
 
+---
+
+## Thiết lập Amazon S3
+
+- Region: us-east-1
+- Bucket Name: sdms-fault-images-82641
+- Bucket Type: General purpose
+- Object Ownership: Bucket owner enforced
+- ACLs: Disabled
+- Block Public Access: Enabled
+- Bucket Versioning: Disabled
+- Default Encryption: SSE-S3
+- Object Lock: Disabled
+- Resource Tags: Project, Owner
+- Kết quả: Tạo Amazon S3 Bucket thành công
+
+### Mục đích sử dụng
+
+- Lưu trữ hình ảnh báo cáo hư hỏng thiết bị.
+- Quản lý hình ảnh thông qua S3 Object Key.
+- Không cho phép truy cập hình ảnh công khai.
+- Tích hợp với AWS Lambda trong các giai đoạn tiếp theo.
+
+### Kiểm thử Amazon S3
+
+| Test Case | Expected Result | Actual Result |
+|---|---|---|
+| Create Bucket | Success | Success |
+| Upload Object | Success | Success |
+| Open Object via AWS Console | Success | Success |
+| Anonymous Object Access | AccessDenied | AccessDenied |
+| Default Encryption | SSE-S3 | SSE-S3 |
+
+### Minh chứng
+
+#### Thông tin S3 Bucket
+
+![S3 Bucket Details](aws/s3/aws-s3-properties.png)
+
+#### Cấu hình quyền truy cập
+
+![S3 Permissions](aws/s3/aws-s3-permissions.png)
+
+
+#### Kiểm thử Upload Object
+
+![S3 Upload Test](aws/s3/aws-s3-upload-test.png)
+
+#### Kiểm thử truy cập công khai
+
+![S3 Access Denied](aws/s3/aws-s3-access-denied.png)
+
+
