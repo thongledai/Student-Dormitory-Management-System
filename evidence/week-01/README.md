@@ -101,3 +101,54 @@
 
 ![Subnet Associations](aws/route_table/aws-route-table-associations.png)
 
+---
+
+## Thiết lập Security Group
+
+- Region: us-east-1
+- VPC: sdms-vpc
+- Số lượng Security Group: 2
+- Resource Tags: Project, Owner
+- Kết quả: Tạo và cấu hình Security Group thành công
+
+### Lambda Security Group
+
+- Security Group Name: sdms-lambda-sg
+- Inbound Rules: Không có
+- Outbound Rules: All traffic
+- Outbound Destination: 0.0.0.0/0
+
+### RDS Security Group
+
+- Security Group Name: sdms-rds-sg
+- Inbound Type: MySQL/Aurora
+- Protocol: TCP
+- Port: 3306
+- Source: sdms-lambda-sg
+- Outbound Rules: All traffic
+- Outbound Destination: 0.0.0.0/0
+
+### Mục đích bảo mật
+
+- Chỉ cho phép các tài nguyên thuộc Lambda Security Group kết nối MySQL đến Amazon RDS.
+- Không mở cổng MySQL 3306 cho Internet.
+- Kiểm soát lưu lượng mạng giữa Lambda và RDS.
+
+### Minh chứng
+
+#### Danh sách Security Group
+
+![Security Group List](aws/security_group/aws-sg-list.png)
+
+#### Lambda Security Group - Outbound Rules
+
+![Lambda Outbound Rules](aws/security_group/aws-lambda-sg-outbound.png)
+
+#### RDS Security Group - Inbound Rules
+
+![RDS Inbound Rules](aws/security_group/aws-rds-sg-inbound.png)
+
+#### RDS Security Group - Outbound Rules
+
+![RDS Outbound Rules](aws/security_group/aws-rds-sg-outbound.png)
+
