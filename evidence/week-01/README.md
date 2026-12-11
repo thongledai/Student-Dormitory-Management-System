@@ -32,9 +32,9 @@
 
 ![VPC Details](aws/vpc/aws-vpc-detail.png)
 
-#### Resource Tags
+#### Resource Map
 
-![VPC Tags](aws/vpc/aws-vpc-tags.png)
+![VPC Map](aws/vpc/aws-vpc-resource-map.png)
 
 ---
 
@@ -67,4 +67,37 @@
 #### Private Subnet 2
 
 ![Private Subnet 2](aws/subnet/aws-private-subnet-2.png)
+
+---
+
+## Thiết lập Private Route Table
+
+- Region: us-east-1
+- VPC: sdms-vpc
+- Route Table Name: sdms-private-rt
+- Destination: 10.0.0.0/16
+- Target: local
+- Route Status: Active
+- Explicit Subnet Associations: 2
+- Internet Gateway Route: Không sử dụng
+- NAT Gateway Route: Không sử dụng
+- Resource Tags: Project, Owner
+- Kết quả: Tạo và cấu hình Route Table thành công
+
+### Subnet Associations
+
+| Subnet Name | IPv4 CIDR |
+|---|---|
+| sdms-private-subnet-1 | 10.0.1.0/24 |
+| sdms-private-subnet-2 | 10.0.2.0/24 |
+
+### Minh chứng
+
+#### Thông tin chi tiết Route Table
+
+![Route Table Details](aws/route_table/aws-route-table-detail.png)
+
+#### Subnet Associations
+
+![Subnet Associations](aws/route_table/aws-route-table-associations.png)
 
