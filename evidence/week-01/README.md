@@ -36,6 +36,10 @@
 
 ![VPC Map](aws/vpc/aws-vpc-resource-map.png)
 
+#### VPC Tag
+
+![VPC Tag](aws/vpc/aws-vpc-tag.png)
+
 ---
 
 ## Thiết lập Private Subnet
@@ -101,6 +105,9 @@
 
 ![Subnet Associations](aws/route_table/aws-route-table-associations.png)
 
+#### Subnet Tag
+![Subnet Tag](aws\route_table\aws-route-table-tag.png)
+
 ---
 
 ## Thiết lập Security Group
@@ -152,6 +159,13 @@
 
 ![RDS Outbound Rules](aws/security_group/aws-rds-sg-outbound.png)
 
+#### RDS Tag
+
+![RDS Tag](aws\security_group\aws-rds-sg-tag.png)
+
+#### Lambda Tag
+
+![RDS Tag](aws\security_group\aws-lambda-sg-tag.png)
 ---
 
 ## Thiết lập Amazon S3
@@ -203,5 +217,9 @@
 #### Kiểm thử truy cập công khai
 
 ![S3 Access Denied](aws/s3/aws-s3-access-denied.png)
+
+#### S3 Tag
+
+![S3 Tag](aws/s3/aws-s3-tag.png)
 
 
