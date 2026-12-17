@@ -1,0 +1,5 @@
+{
+  "statusCode": 200,
+  "headers": { "Content-Type": "application/json" },
+  "body": "{\"application\": \"Student Dormitory Management System\", \"version\": \"0.1.0\", \"status\": \"UP\", \"database\": \"CONNECTED\"}"
+}

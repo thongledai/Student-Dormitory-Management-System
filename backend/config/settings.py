@@ -21,6 +21,7 @@ class Settings:
     DB_NAME = os.getenv("DB_NAME", "dormitory_management")
     DB_USER = os.getenv("DB_USER", "dormitory_app")
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+    DB_SSL_CA = os.getenv("DB_SSL_CA", "")
 
     AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
     S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME")
