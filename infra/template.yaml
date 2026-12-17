@@ -73,6 +73,8 @@ Globals:
         DB_USER: !Ref DBUser
         DB_PASSWORD: !Ref DBPassword
 
+        DB_SSL_CA: /var/task/backend/config/certs/us-east-1-bundle.pem
+
     Tags:
       Project: SDMS
       Environment: !Ref Environment

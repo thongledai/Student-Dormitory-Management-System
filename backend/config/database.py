@@ -1,9 +1,19 @@
+import ssl
 import pymysql
 
 from backend.config.settings import settings
 
 
 def get_connection():
+    ssl_options = {}
+
+    if settings.DB_SSL_CA:
+        ssl_context = ssl.create_default_context(
+            cafile=settings.DB_SSL_CA
+        )
+
+        ssl_options["ssl"] = ssl_context
+
     return pymysql.connect(
         host=settings.DB_HOST,
         port=settings.DB_PORT,
@@ -15,7 +25,8 @@ def get_connection():
         connect_timeout=5,
         read_timeout=10,
         write_timeout=10,
-        autocommit=False
+        autocommit=False,
+        **ssl_options
     )
 
 
