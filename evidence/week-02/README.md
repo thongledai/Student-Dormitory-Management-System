@@ -48,6 +48,65 @@
 - Đã kiểm tra cấu hình thông qua AWS Management Console.
 - Chưa khởi tạo Amazon RDS MySQL Instance.
 
+---
+
+## Khởi tạo Amazon RDS MySQL
+
+- Region: us-east-1
+- DB Instance Identifier: sdms-mysql-db
+- Database Engine: MySQL
+- Deployment: Single-AZ
+- DB Instance Class: db.t3.micro
+- Storage Type: gp3
+- Allocated Storage: 20 GiB
+- VPC: sdms-vpc
+- DB Subnet Group: sdms-db-subnet-group
+- Security Group: sdms-rds-sg
+- Public Access: No
+- Database Port: 3306
+- Initial Database Name: dormitory_management
+- Encryption: Enabled
+- Resource Tags: Project, Owner
+- Status: Available
+- Kết quả: Khởi tạo Amazon RDS MySQL thành công
+
+### Mục đích sử dụng
+
+- Triển khai cơ sở dữ liệu quản lý ký túc xá trên AWS.
+- Tái sử dụng hạ tầng mạng đã tạo trong tuần 1.
+- Bảo mật cơ sở dữ liệu trong Private Subnet.
+- Cho phép AWS Lambda kết nối MySQL thông qua TCP 3306.
+- Chuẩn bị triển khai Database Schema và Seed Data.
+
+### Minh chứng
+
+#### Danh sách RDS Database
+
+![RDS Database List](aws/rds/aws-rds-list.png)
+
+#### Cấu hình RDS MySQL
+
+![RDS Configuration](aws/rds/aws-rds-configuration.png)
+
+#### Cấu hình kết nối
+
+![RDS Connectivity](aws/rds/aws-rds-connectivity.png)
+
+#### Resource Tags
+
+![RDS Tags](aws/rds/aws-rds-tag.png)
+
+### Kết quả kiểm tra
+
+- RDS MySQL có trạng thái Available.
+- Sử dụng đúng VPC và DB Subnet Group của dự án.
+- Không cho phép truy cập công khai.
+- Đã sử dụng Security Group dành riêng cho RDS.
+- Chưa import Database Schema và Seed Data.
+- Chưa kiểm thử kết nối từ AWS Lambda đến RDS.
+
+---
+
 ## Chuẩn bị backend với AWS SAM
 
 Tuần 2 đã kiểm tra môi trường lab, rà soát IAM role và đóng gói hai hàm Lambda theo [hướng dẫn trong thư mục infra](../../infra/README.md).
