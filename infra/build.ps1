@@ -59,7 +59,8 @@ Push-Location $ProjectRoot
 try {
     sam build `
         --template-file infra/template.yaml `
-        --build-dir .aws-sam/build
+        --build-dir .aws-sam/build `
+        --use-container
 
     if ($LASTEXITCODE -ne 0) {
         throw "AWS SAM build failed."

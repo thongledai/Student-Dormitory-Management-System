@@ -45,6 +45,10 @@ Parameters:
   LambdaSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
 
+  LambdaExecutionRoleArn:
+    Type: String
+    Description: Existing IAM execution role ARN for Lambda
+
 # ========================================
 # GLOBAL CONFIGURATION
 # ========================================
@@ -68,6 +72,11 @@ Globals:
         DB_NAME: !Ref DBName
         DB_USER: !Ref DBUser
         DB_PASSWORD: !Ref DBPassword
+
+    Tags:
+      Project: SDMS
+      Environment: !Ref Environment
+      ManagedBy: AWS-SAM
 
     VpcConfig:
       SubnetIds: !Ref PrivateSubnetIds
@@ -100,6 +109,7 @@ Resources:
       CodeUri: .sam-src/
       Handler: backend.handlers.health.lambda_handler
 
+      Role: !Ref LambdaExecutionRoleArn
       Description: Check application and database health
 
       Events:
@@ -119,6 +129,7 @@ Resources:
       CodeUri: .sam-src/
       Handler: backend.handlers.building.lambda_handler
 
+      Role: !Ref LambdaExecutionRoleArn
       Description: Building management CRUD API
 
       Events:
