@@ -26,7 +26,7 @@ Schema có ba vai trò `ADMIN`, `STAFF` và `STUDENT`. Bảng sau mô tả trác
 
 ## 3. Kiến trúc tổng thể
 
-Sơ đồ sau thể hiện đường đi của các API được khai báo trong SAM template. Ngoài nhóm `/api`, client cần ký yêu cầu bằng SigV4. Hiện giao diện người dùng chưa được triển khai. Cơ sở dữ liệu và mạng được chuẩn bị riêng.
+Sơ đồ sau thể hiện đường đi của các API được khai báo trong SAM template. Các API nghiệp vụ yêu cầu Bearer JWT. Hiện giao diện người dùng chưa được triển khai. Cơ sở dữ liệu và mạng được chuẩn bị riêng.
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
     end
 ```
 
-- API Gateway dùng endpoint Regional, stage theo tham số `Environment` và authorizer mặc định `AWS_IAM`.
+- API Gateway dùng endpoint Regional, stage theo tham số `Environment` và chuyển xác thực JWT cho Lambda.
 - Lambda chạy Python 3.13; template cấu hình 256 MB bộ nhớ, timeout 30 giây và VPC thông qua subnet và security group được truyền vào.
 - RDS/MySQL cần có đường mạng và security group cho phép Lambda kết nối. Template không tạo VPC, subnet, security group hay RDS.
 - S3 để lưu ảnh sửa chữa và SNS để gửi thông báo là hướng mở rộng; template và backend hiện chưa triển khai tích hợp này.
@@ -115,7 +115,7 @@ Các luồng dưới đây định hướng thiết kế, hiện chưa có handl
 
 ## 7. Bảo mật, vận hành và giới hạn
 
-- `AWS_IAM` kiểm soát quyền gọi API Gateway hiện tại, không tự thực hiện đăng nhập sinh viên hoặc phân quyền nghiệp vụ theo `ADMIN`, `STAFF`, `STUDENT`. Cần thiết kế xác thực người dùng, kiểm tra quyền theo vai trò và quyền sở hữu dữ liệu trước khi mở rộng API.
+- Xem [xác thực, phân quyền và CORS](../management-api.md).
 - Dùng quyền IAM và tài khoản MySQL tối thiểu; kiểm tra việc sử dụng `LabRole` theo quy định Learner Lab. Template hiện chưa chỉ định `LabRole` cho Lambda, vì vậy cần xác nhận cách cấp role và quyền triển khai trước khi deploy.
 - Giữ RDS trong mạng riêng, chỉ cho phép kết nối MySQL cần thiết từ security group Lambda. Giá trị `DBPassword` trong template có `NoEcho` nhưng vẫn được truyền vào biến môi trường Lambda; không đưa bí mật vào repository hoặc log và cần xem xét Secrets Manager khi mở rộng.
 - Theo dõi lỗi và log Lambda qua CloudWatch khi triển khai; không ghi mật khẩu, token hoặc dữ liệu cá nhân nhạy cảm vào log. Chưa có cấu hình alarm trong template hiện tại.

@@ -10,11 +10,12 @@ from decimal import Decimal
 
 from pymysql import IntegrityError, OperationalError
 
+from backend.handlers import access
 from backend.repositories.management_repository import transaction
 from backend.services import account_service as accounts
 from backend.services import residence_service as residence
 from backend.services.invoice_service import invoice
-from backend.services.security import ApiError, authenticate, require
+from backend.services.security import ApiError, require
 
 ROUTE = re.compile(
     r"(users|students|registrations|contracts|invoices)(?:/([1-9][0-9]{0,19}))?"
@@ -40,10 +41,8 @@ def dispatch(db, event):
     path = (event.get("pathParameters") or {}).get("proxy", "")
     if (method, path) == ("POST", "auth/login"):
         return 200, accounts.login(db, body(event))
-    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
-    actor = authenticate(db, headers.get("authorization") or "")
+    actor = access.actor_for(db, access.authorization(event))
     role = actor["role"]
-    require(role in ("ADMIN", "STAFF", "STUDENT"), "Forbidden", 403)
     if (method, path) == ("GET", "auth/me"):
         return 200, db.read("users", actor["id"])
     if (method, path) == ("POST", "auth/change-password"):
@@ -109,8 +108,11 @@ def response(status, data):
     }
 
 
+@access.endpoint
 def lambda_handler(event, context):
     try:
+        if (event.get("httpMethod"), (event.get("pathParameters") or {}).get("proxy")) != ("POST", "auth/login"):
+            access.authorization(event)
         with transaction() as db:
             return response(*dispatch(db, event))
     except ApiError as exc:

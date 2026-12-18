@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import json
 from unittest.mock import MagicMock, patch
 
@@ -8,6 +8,8 @@ from pymysql import IntegrityError
 from backend.handlers.building import lambda_handler
 from backend.repositories.building_repository import BuildingRepository
 from backend.services.building_service import BuildingService
+
+pytestmark = pytest.mark.usefixtures("admin_actor")
 
 
 class FakeRepository:
@@ -142,5 +144,3 @@ def test_repository_queries_and_transactions():
             repo.delete(7)
         connection.rollback.assert_called_once()
         connection.close.assert_called_once()
-
-

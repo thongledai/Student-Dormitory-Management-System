@@ -1,6 +1,6 @@
 # Hạ tầng backend SDMS với AWS SAM
 
-[template.yaml](template.yaml) khai báo REST API Regional trên Amazon API Gateway và bảy hàm Lambda. Mặc định dùng `AWS_IAM`. Nhóm `/api` dùng [JWT](../docs/management-api.md) ngoại trừ đăng nhập. Tên stage lấy từ tham số `Environment` (`dev`, `staging` hoặc `prod`).
+[template.yaml](template.yaml) khai báo REST API Regional trên Amazon API Gateway và bảy hàm Lambda. Các Lambda kiểm tra [JWT](../docs/management-api.md) ngoại trừ đăng nhập và OPTIONS. Tên stage lấy từ tham số `Environment` (`dev`, `staging` hoặc `prod`).
 
 | Hàm Lambda | Phương thức | Đường dẫn |
 |---|---|---|
@@ -43,6 +43,7 @@ Khi thành công, SAM báo `Build Succeeded` và tạo `.aws-sam/build/template.
 | `PrivateSubnetIds` | Danh sách ID subnet riêng cho Lambda, phân cách bằng dấu phẩy |
 | `LambdaSecurityGroupId` | ID security group của Lambda trong cùng VPC với các subnet |
 | `LambdaExecutionRoleArn` | ARN của IAM role mà Lambda có thể sử dụng, ví dụ `LabRole` trong môi trường lab |
+| `CorsOrigin` | Origin chính xác của frontend, ví dụ `https://portal.example.edu`, không có dấu `/` cuối. Mặc định `http://localhost:5173`. |
 | `JwtSecret` | Khóa JWT riêng cho môi trường, gồm 64 ký tự hex. Không lưu vào Git. |
 | `DBHost` | Endpoint của RDS MySQL |
 | `DBPassword` | Mật khẩu của tài khoản ứng dụng, không lưu vào Git |

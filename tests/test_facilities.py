@@ -13,6 +13,8 @@ from backend.services.errors import ValidationError
 from backend.services.facility_fields import validate
 from backend.services.utility_service import parse_shares
 
+pytestmark = pytest.mark.usefixtures("admin_actor")
+
 
 def request(method, resource, key=None, data=None, query=None, expected=200):
     route = "/" + resource

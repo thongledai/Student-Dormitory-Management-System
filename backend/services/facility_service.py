@@ -2,28 +2,52 @@
 from datetime import datetime, timezone
 
 from backend.repositories.facility_repository import transaction
-from backend.services.errors import ConflictError, ValidationError
+from backend.services.errors import ConflictError, NotFoundError, ValidationError
 from backend.services.facility_fields import validate
 from backend.services.utility_service import check_reading, check_rate
 
 
 class FacilityService:
-    def __init__(self, table):
+    def __init__(self, table, actor=None):
         self.table = table
+        self.actor = actor
+        self.own_reports = table == "maintenance_requests" and actor and actor["role"] == "STUDENT"
 
     def list(self, query):
         filters = validate(self.table, query, query=True)
+        if self.own_reports:
+            filters["reported_by"] = self.actor["id"]
         with transaction() as db:
             return db.read(self.table, filters)
 
     def get(self, key):
         with transaction() as db:
-            return db.read(self.table, {}, key)
+            row = db.read(self.table, {}, key)
+            if self.own_reports and row["reported_by"] != self.actor["id"]:
+                raise NotFoundError("Record not found")
+            return row
 
     def create(self, data):
+        if isinstance(data, dict) and self.actor:
+            if self.table == "utility_readings":
+                data = {**data, "recorded_by": self.actor["id"]}
+            if self.table == "maintenance_requests":
+                if self.own_reports and data.keys() - {
+                    "building_id", "room_id", "bed_id", "contract_id", "category", "title", "description"
+                }:
+                    raise ValidationError("Only incident details are allowed")
+                data = {**data, "reported_by": self.actor["id"]}
         return self._write(None, validate(self.table, data))
 
     def update(self, key, data, partial=True):
+        if isinstance(data, dict) and self.actor:
+            if self.table == "utility_readings":
+                data = {**data, "recorded_by": self.actor["id"]} if data else data
+            if self.table == "maintenance_requests":
+                if "reported_by" in data:
+                    raise ValidationError("Reporter cannot change")
+                if not partial:
+                    data = {**data, "reported_by": self.actor["id"]}
         return self._write(key, validate(self.table, data, partial=partial), partial=partial)
 
     def _write(self, key, data, partial=False):
@@ -39,6 +63,18 @@ class FacilityService:
             elif self.table == "utility_readings":
                 check_reading(db, old, row, data)
             elif self.table == "maintenance_requests":
+                if old:
+                    data.pop("reported_by", None)
+                if self.own_reports and not db.one(
+                    """SELECT c.id FROM contracts c JOIN students s ON s.id=c.student_id
+                       JOIN rooms r ON r.id=c.room_id
+                       WHERE s.user_id=%s AND c.status='ACTIVE' AND r.building_id=%s
+                       AND (%s IS NULL OR c.room_id=%s) AND (%s IS NULL OR c.id=%s)
+                       AND (%s IS NULL OR c.bed_id=%s) FOR UPDATE""",
+                    (self.actor["id"], row["building_id"], row["room_id"], row["room_id"],
+                     row["contract_id"], row["contract_id"], row["bed_id"], row["bed_id"]),
+                ):
+                    raise ValidationError("Location must match an active contract")
                 check_maintenance(db, old, row, data)
             return db.save(self.table, data, key)
 

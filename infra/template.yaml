@@ -10,6 +10,10 @@ Description: >
 # PARAMETERS
 # ========================================
 Parameters:
+  CorsOrigin:
+    Type: String
+    Default: http://localhost:5173
+    AllowedPattern: 'https?://[a-zA-Z0-9.-]+(:[0-9]{1,5})?'
   JwtSecret:
     Type: String
     NoEcho: true
@@ -67,6 +71,8 @@ Globals:
 
     Environment:
       Variables:
+        JWT_SECRET: !Ref JwtSecret
+        CORS_ORIGIN: !Ref CorsOrigin
         APP_NAME: Student Dormitory Management System
         APP_ENV: !Ref Environment
         APP_VERSION: "0.1.0"
@@ -100,8 +106,19 @@ Resources:
       Name: !Sub sdms-api-${Environment}
       StageName: !Ref Environment
 
-      Auth:
-        DefaultAuthorizer: AWS_IAM
+      Cors:
+        AllowOrigin: !Sub "'${CorsOrigin}'"
+        AllowHeaders: "'Authorization,Content-Type'"
+        AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${CorsOrigin}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${CorsOrigin}'"
 
       EndpointConfiguration:
         Type: REGIONAL
@@ -457,9 +474,6 @@ Resources:
       CodeUri: .sam-src/
       Handler: backend.handlers.management.lambda_handler
       Role: !Ref LambdaExecutionRoleArn
-      Environment:
-        Variables:
-          JWT_SECRET: !Ref JwtSecret
       Events:
         ManagementApi:
           Type: Api
@@ -468,8 +482,6 @@ Resources:
             Path: /api/{proxy+}
             Method: ANY
             # JWT is mandatory in the handler except POST /auth/login.
-            Auth:
-              Authorizer: NONE
 
 # ========================================
 # OUTPUTS

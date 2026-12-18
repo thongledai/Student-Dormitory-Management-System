@@ -1,6 +1,6 @@
 # API quản lý ký túc xá
 
-Các đường dẫn bên dưới nối vào `ApiUrl` của SAM. Dùng JSON UTF-8 và ký SigV4 khi gọi API Gateway. Chỉ cấp quyền gọi API quản lý cho IAM principal tin cậy. Hệ thống chưa ánh xạ IAM sang người dùng trong bảng `users`. Các ID `recorded_by` và `reported_by` do bên gọi cung cấp.
+Các đường dẫn bên dưới nối vào `ApiUrl` của SAM. Gửi JSON UTF-8 và [Bearer JWT](../management-api.md). Máy chủ xác định người ghi chỉ số và người tạo phiếu từ tài khoản đăng nhập.
 
 ## Phương thức chung
 
@@ -17,8 +17,8 @@ Các đường dẫn bên dưới nối vào `ApiUrl` của SAM. Dùng JSON UTF-
 | `/rooms` | building_id, room_type_id, room_number, floor | building_id, room_type_id, room_number, floor, gender_policy, status, available |
 | `/beds` | room_id, bed_number | room_id, status |
 | `/utility-rates` | utility_type, effective_from, unit_price | utility_type, effective_from |
-| `/utility-readings` | room_id, utility_type, billing_month, previous_reading, current_reading, recorded_by | room_id, utility_type, billing_month |
-| `/maintenance-requests` | building_id, reported_by, category, title, description | building_id, room_id, bed_id, contract_id, status, category, priority, assigned_to, reported_by |
+| `/utility-readings` | room_id, utility_type, billing_month, previous_reading, current_reading | room_id, utility_type, billing_month |
+| `/maintenance-requests` | building_id, category, title, description | building_id, room_id, bed_id, contract_id, status, category, priority, assigned_to, reported_by |
 
 ## Phòng và giường
 
@@ -61,7 +61,7 @@ Ví dụ phản hồi `GET /rooms/summary` trên dữ liệu mẫu ban đầu
 **POST /utility-readings**
 
 ```json
-{"room_id":1,"utility_type":"WATER","billing_month":"2027-01-01","previous_reading":104,"current_reading":106,"recorded_by":2}
+{"room_id":1,"utility_type":"WATER","billing_month":"2027-01-01","previous_reading":104,"current_reading":106}
 ```
 
 API chọn giá gần nhất đã có hiệu lực, kiểm tra chỉ số nối tiếp và trả `consumption` bằng "2.000", `total_amount` bằng "24001" đồng. Mỗi phòng chỉ có một bản ghi mỗi dịch vụ mỗi tháng. Chỉ có thể xóa bản ghi cuối chưa phân bổ.
@@ -81,7 +81,7 @@ Hóa đơn CANCELLED được bỏ qua. Nếu phần chia làm thay đổi hóa 
 **POST /maintenance-requests**
 
 ```json
-{"building_id":1,"room_id":1,"bed_id":1,"reported_by":3,"category":"FURNITURE","title":"Giường bị lỏng","description":"Kiểm tra ốc vít","priority":"HIGH"}
+{"building_id":1,"room_id":1,"bed_id":1,"category":"FURNITURE","title":"Giường bị lỏng","description":"Kiểm tra ốc vít","priority":"HIGH"}
 ```
 
 Có thể bỏ phòng và giường khi báo sự cố chung của tòa nhà. Nếu có `contract_id` hoặc `bed_id` thì phải có `room_id` phù hợp. Nhóm sự cố gồm ELECTRICITY, WATER, INTERNET, FURNITURE và OTHER. Mức ưu tiên LOW, MEDIUM (mặc định) hoặc HIGH.

@@ -1,7 +1,10 @@
+import pytest
 import json
 
 from unittest.mock import patch
 from backend.handlers.health import lambda_handler
+
+pytestmark = pytest.mark.usefixtures("admin_actor")
 
 
 def test_health_success():

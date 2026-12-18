@@ -1,6 +1,7 @@
 import json
 import logging
 
+from backend.handlers import access
 from backend.config.settings import settings
 from backend.config.database import check_connection
 
@@ -8,7 +9,9 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
+@access.endpoint
 def lambda_handler(event, context):
+    access.authorize(access.current_actor(event), access.method(event), "health")
     try:
         database_ok = check_connection()
 
@@ -33,5 +36,10 @@ def lambda_handler(event, context):
 
 
 if __name__ == "__main__":
-    response = lambda_handler({}, None)
+    from getpass import getpass
+
+    token = getpass("Bearer token: ").strip()
+    response = lambda_handler(
+        {"httpMethod": "GET", "headers": {"Authorization": "Bearer " + token}}, None
+    )
     print(json.dumps(response, indent=4))

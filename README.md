@@ -73,7 +73,7 @@ python -m backend.handlers.health
 python -m pytest tests/test_database.py tests/test_health.py -v
 ```
 
-Health Check phải trả 200 khi MySQL kết nối được. Unit Test sử dụng mock, không thay thế kiểm thử MySQL thực tế.
+Khi chạy health check, nhập access token của ADMIN hoặc STAFF khi được hỏi. API trả 200 khi xác thực thành công và kết nối được MySQL.
 
 Chạy unit test trước. Chỉ bật hai biến kiểm thử tích hợp khi `.env` trỏ tới MySQL thử nghiệm đã nạp `database/seed.sql`.
 
@@ -97,7 +97,7 @@ Integration Test thực hiện CRUD trên database phát triển; không chạy 
 - Chuẩn bị VPC, private subnets, Security Group, DB Subnet Group, RDS MySQL và S3. RDS không mở cổng 3306 ra Internet.
 - Gắn tags Project và Owner cho tài nguyên; kiểm tra ngân sách, dừng/xóa tài nguyên sau mỗi buổi theo quy định.
 - SAM template hiện có tại `infra/template.yaml`; yêu cầu RDS endpoint, subnet IDs và Lambda Security Group ID. Cần chỉnh Role của Lambda sang LabRole có sẵn, kiểm tra tags, quyền triển khai và tích hợp S3/SNS trước khi deploy.
-- Các route ngoài `/api` yêu cầu ký SigV4. Xem hướng dẫn JWT bên dưới cho nhóm `/api`.
+- Cấu hình `JwtSecret` và `CorsOrigin` khi triển khai SAM.
 
 Minh chứng hiện có: SAM Validate và Build được ghi tại `evidence/week-01/README.md`. Build không chứng minh triển khai AWS thành công.
 
@@ -114,4 +114,4 @@ Ghi worklog thực tế tối thiểu 8 giờ/sinh viên/tuần. Lưu minh chứ
 ## API quản lý ký túc xá
 
 Xem [hướng dẫn JWT, phân quyền, migration và kiểm thử](docs/management-api.md).
-Các route mới dưới `/api` dùng Bearer JWT. Các route ngoài `/api`, gồm `/health` và các API cơ sở vật chất, tiếp tục dùng AWS IAM.
+Các API dùng Bearer JWT, kể cả `/health`. Chỉ đăng nhập và OPTIONS được phép gọi không cần token.

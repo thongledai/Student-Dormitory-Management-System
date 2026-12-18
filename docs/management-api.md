@@ -6,7 +6,20 @@
 2. Cài mới hoặc nâng cấp bằng `database/sdms_schema.sql` theo [hướng dẫn](../README.md). Sao lưu trước khi nâng cấp. Nếu đã có đủ 17 bảng và chỉ thiếu `users.token_version`, có thể chạy riêng `database/migrations/001_token_version.sql` đúng một lần thay cho schema. Không chạy cả hai hoặc nạp seed trên dữ liệu thật.
 3. Sinh khóa riêng cho từng môi trường bằng `python -c "import secrets; print(secrets.token_hex(32))"`. Đặt giá trị 64 ký tự hex vào JWT_SECRET trong .env cục bộ. Khi triển khai truyền tham số SAM JwtSecret qua kênh quản lý bí mật, không lưu vào Git, frontend hoặc samconfig.toml. Dùng `infra/build.ps1` để chuẩn bị .sam-src và build.
 4. Trên máy kết nối được database đích, chạy `python -m backend.bootstrap_admin`. Nhập email mới và mật khẩu 12–128 ký tự. Lệnh chỉ cho tạo khi chưa có ADMIN đang hoạt động. Tài khoản seed bị khóa và chưa có mật khẩu hợp lệ. Admin có thể đặt password mới và status ACTIVE cho tài khoản mẫu bằng PATCH.
-5. API Gateway dùng tiền tố `{ApiUrl}/api`. Chỉ POST auth/login cho phép truy cập ẩn danh. Lambda xác minh JWT cho mọi route còn lại dưới tiền tố này. /health và /buildings nằm ngoài tiền tố, vẫn yêu cầu SigV4. Cần cấu hình CORS cho origin giao diện khi gọi khác miền và giới hạn tần suất đăng nhập trước khi công khai.
+5. Đặt `CORS_ORIGIN` trong môi trường local và tham số SAM `CorsOrigin` bằng origin của frontend, gồm giao thức, tên miền và cổng nếu có. Mặc định `http://localhost:5173`. Mỗi môi trường chỉ cho phép một origin. Khi đổi cấu hình hãy triển khai lại cả API Gateway và Lambda.
+
+## Quyền truy cập chung
+
+Chỉ `POST /api/auth/login` và OPTIONS không cần token. Các URL khác dùng `Authorization: Bearer <access_token>`. Mã 401 báo phiên không hợp lệ, 403 báo thiếu quyền. CORS cho phép Authorization và Content-Type. Trình duyệt chỉ cho phép origin đã cấu hình đọc phản hồi.
+
+| Nhóm | Quyền |
+|---|---|
+| ADMIN | Quản lý tài khoản và toàn bộ nghiệp vụ, bao gồm xóa cơ sở vật chất |
+| STAFF | Xem và cập nhật nghiệp vụ, không quản lý tài khoản hoặc DELETE |
+| STUDENT | Xem tòa nhà, loại phòng, phòng, giường, đơn giá và thống kê phòng. Xem và tạo phiếu bảo trì của chính mình cho vị trí thuộc hợp đồng ACTIVE. Chỉ xem dữ liệu cư trú cá nhân theo bảng bên dưới |
+| /health | ADMIN và STAFF |
+
+Khi sinh viên tạo phiếu, chỉ gửi building_id, category, title, description và tùy chọn room_id, bed_id, contract_id. Không gửi reported_by hoặc thông tin xử lý. Máy chủ lấy danh tính từ JWT.
 
 ## Đăng nhập
 
