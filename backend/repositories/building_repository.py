@@ -1,4 +1,4 @@
-"""Tầng truy cập dữ liệu cho quản lý tòa nhà."""
+# Tầng truy cập dữ liệu cho quản lý tòa nhà
 from backend.config.database import get_connection
 
 
