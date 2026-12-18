@@ -101,3 +101,8 @@ Week 1: nghiên cứu dịch vụ, thiết kế, cơ sở hạ tầng nền tả
 
 Ghi worklog thực tế tối thiểu 8 giờ/sinh viên/tuần. Lưu minh chứng AWS có Account ID, Region và thời gian, không để lộ secrets. Ghi rõ phần AI hỗ trợ (Repository, seed, ERD và bản README này); thành viên cần review, chạy thử và giải thích được mã nguồn trước khi nộp.
 
+
+## API quản lý ký túc xá
+
+Xem [hướng dẫn JWT, phân quyền, migration và kiểm thử](docs/management-api.md).
+Các route mới dưới `/api` dùng Bearer JWT. Riêng `/health` và `/buildings` tiếp tục dùng AWS IAM.

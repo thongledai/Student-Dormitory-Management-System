@@ -10,6 +10,10 @@ Description: >
 # PARAMETERS
 # ========================================
 Parameters:
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    AllowedPattern: "[a-fA-F0-9]{64}"
   Environment:
     Type: String
     Default: dev
@@ -176,6 +180,26 @@ Resources:
             RestApiId: !Ref DormitoryApi
             Path: /buildings/{id}
             Method: DELETE
+
+  ManagementFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .sam-src/
+      Handler: backend.handlers.management.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Environment:
+        Variables:
+          JWT_SECRET: !Ref JwtSecret
+      Events:
+        ManagementApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /api/{proxy+}
+            Method: ANY
+            # JWT is mandatory in the handler except POST /auth/login.
+            Auth:
+              Authorizer: NONE
 
 # ========================================
 # OUTPUTS
