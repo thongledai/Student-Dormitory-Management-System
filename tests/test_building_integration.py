@@ -1,4 +1,4 @@
-﻿"""Opt-in integration test against the configured MySQL database."""
+"""Opt-in integration test against the configured MySQL database."""
 import json
 import os
 from uuid import uuid4
@@ -7,6 +7,8 @@ import pytest
 
 from backend.handlers.building import lambda_handler
 from backend.repositories.building_repository import BuildingRepository
+
+pytestmark = pytest.mark.usefixtures("admin_actor")
 
 
 @pytest.mark.skipif(os.getenv("RUN_MYSQL_INTEGRATION") != "1", reason="Set RUN_MYSQL_INTEGRATION=1 to use the configured MySQL database")

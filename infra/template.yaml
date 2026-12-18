@@ -10,6 +10,14 @@ Description: >
 # PARAMETERS
 # ========================================
 Parameters:
+  CorsOrigin:
+    Type: String
+    Default: http://localhost:5173
+    AllowedPattern: 'https?://[a-zA-Z0-9.-]+(:[0-9]{1,5})?'
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    AllowedPattern: "[a-fA-F0-9]{64}"
   Environment:
     Type: String
     Default: dev
@@ -63,6 +71,8 @@ Globals:
 
     Environment:
       Variables:
+        JWT_SECRET: !Ref JwtSecret
+        CORS_ORIGIN: !Ref CorsOrigin
         APP_NAME: Student Dormitory Management System
         APP_ENV: !Ref Environment
         APP_VERSION: "0.1.0"
@@ -96,8 +106,19 @@ Resources:
       Name: !Sub sdms-api-${Environment}
       StageName: !Ref Environment
 
-      Auth:
-        DefaultAuthorizer: AWS_IAM
+      Cors:
+        AllowOrigin: !Sub "'${CorsOrigin}'"
+        AllowHeaders: "'Authorization,Content-Type'"
+        AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${CorsOrigin}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${CorsOrigin}'"
 
       EndpointConfiguration:
         Type: REGIONAL
@@ -176,6 +197,291 @@ Resources:
             RestApiId: !Ref DormitoryApi
             Path: /buildings/{id}
             Method: DELETE
+
+  RoomFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-room-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetRooms:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms
+            Method: GET
+        GetRoomSummary:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/summary
+            Method: GET
+        PostRooms:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms
+            Method: POST
+        GetRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: GET
+        PutRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: PUT
+        PatchRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: PATCH
+        DeleteRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: DELETE
+        GetRoomTypes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types
+            Method: GET
+        PostRoomTypes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types
+            Method: POST
+        GetRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: GET
+        PutRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: PUT
+        PatchRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: PATCH
+        DeleteRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: DELETE
+
+  BedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-bed-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetBeds:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds
+            Method: GET
+        PostBeds:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds
+            Method: POST
+        GetBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: GET
+        PutBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: PUT
+        PatchBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: PATCH
+        DeleteBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: DELETE
+
+  UtilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-utility-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetUtilityRates:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates
+            Method: GET
+        PostUtilityRates:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates
+            Method: POST
+        GetUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: GET
+        PutUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: PUT
+        PatchUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: PATCH
+        DeleteUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: DELETE
+        GetUtilityReadings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings
+            Method: GET
+        PostUtilityReadings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings
+            Method: POST
+        GetUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: GET
+        PutUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: PUT
+        PatchUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: PATCH
+        DeleteUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: DELETE
+        GetUtilityReadingsAllocations:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}/allocations
+            Method: GET
+        PutUtilityReadingsAllocations:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}/allocations
+            Method: PUT
+
+  MaintenanceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-maintenance-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetMaintenanceRequests:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests
+            Method: GET
+        PostMaintenanceRequests:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests
+            Method: POST
+        GetMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: GET
+        PutMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: PUT
+        PatchMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: PATCH
+        DeleteMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: DELETE
+
+  ManagementFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .sam-src/
+      Handler: backend.handlers.management.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        ManagementApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /api/{proxy+}
+            Method: ANY
+            # JWT is mandatory in the handler except POST /auth/login.
 
 # ========================================
 # OUTPUTS

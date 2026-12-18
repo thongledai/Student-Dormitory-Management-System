@@ -1,8 +1,7 @@
 import json
 import boto3
 
-from botocore.auth import SigV4Auth
-from botocore.awsrequest import AWSRequest
+from getpass import getpass
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
@@ -26,29 +25,11 @@ outputs = {
 API_URL = outputs["BuildingApiUrl"].rstrip("/")
 
 
+token = getpass("Bearer token: ").strip()
+
+
 def call_api(url):
-    credentials = (
-        session.get_credentials()
-        .get_frozen_credentials()
-    )
-
-    aws_request = AWSRequest(
-        method="GET",
-        url=url
-    )
-
-    SigV4Auth(
-        credentials,
-        "execute-api",
-        REGION
-    ).add_auth(aws_request)
-
-    request = Request(
-        url=url,
-        method="GET",
-        headers=dict(aws_request.headers)
-    )
-
+    request = Request(url=url, headers={"Authorization": "Bearer " + token})
     try:
         with urlopen(request, timeout=30) as response:
             status = response.status

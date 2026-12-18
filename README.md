@@ -4,7 +4,7 @@
 
 ## Phạm vi chức năng
 
-- Quản lý tòa nhà, phòng và sức chứa.
+- [API quản lý tòa nhà, loại phòng, phòng, giường, điện nước và bảo trì](docs/architecture/facilities-api.md).
 - Đăng ký cư trú, duyệt đăng ký, quản lý hợp đồng.
 - Hóa đơn và thanh toán giả lập.
 - Báo cáo hư hỏng, lưu hình ảnh trên Amazon S3.
@@ -44,7 +44,7 @@ Copy-Item .env.example .env
 
 Nếu đã có file .env, không sao chép đè lên file đó. Yêu cầu MySQL 8.0 hỗ trợ collation utf8mb4_0900_ai_ci và CHECK constraints (từ 8.0.16).
 
-Mở MySQL Workbench với tài khoản quản trị, chạy `database/sdms_schema.sql` một lần trên schema mới. Tạo tài khoản ứng dụng và cấp quyền tối thiểu (thay mật khẩu mẫu bằng mật khẩu riêng):
+Mở MySQL Workbench với tài khoản quản trị có quyền tạo, gọi và xóa thủ tục. Chạy toàn bộ [sdms_schema.sql](database/sdms_schema.sql) với tùy chọn dừng khi gặp lỗi. File tự nhận diện CSDL trống hoặc schema cũ 13 bảng. Nếu đã có dữ liệu, đọc phần nâng cấp bên dưới trước khi chạy. Với bản cài mới, tạo tài khoản ứng dụng và cấp quyền tối thiểu (thay mật khẩu mẫu bằng mật khẩu riêng):
 
 ```sql
 CREATE USER 'dormitory_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_STRONG_PASSWORD';
@@ -53,9 +53,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON dormitory_management.* TO 'dormitory_app
 
 Cập nhật .env với DB_HOST=localhost, DB_PORT=3306, DB_NAME=dormitory_management, DB_USER=dormitory_app và mật khẩu tương ứng. Không commit .env hoặc thông tin xác thực AWS.
 
+## Nâng cấp CSDL cũ
+
+Nếu đã dùng schema 13 bảng, sao lưu và tạm dừng ghi trước khi chạy `database/sdms_schema.sql`. MySQL tự commit DDL. Nếu có lỗi, kiểm tra trạng thái và khôi phục bản sao trước khi chạy lại. Thủ tục `sdms_setup_facilities` được xóa khi chạy thành công. Nếu quá trình bị ngắt, kiểm tra và xóa thủ tục còn sót của lần chạy đó trước khi thử lại.
+
+Migration tạo giường theo sức chứa và tạm gán cho hợp đồng ACTIVE, RESERVED theo ID tăng dần trong phòng. Đối chiếu số giường thực tế trước khi mở đăng ký. Hóa đơn cũ giữ nguyên phí, không tự tạo chỉ số hay phân bổ từ số tiền đã thu. Truy vấn đối soát phân bổ có thể báo các hóa đơn cũ này.
+
 ## Dữ liệu mẫu và ERD
 
-Sau khi nhánh `feature/week1-database` được hợp nhất, chạy `database/seed.sql` đúng một lần trên schema mới chỉ có dữ liệu roles. Các ID mẫu được gán cố định; không chạy trên dữ liệu thật hoặc schema đã có dữ liệu nghiệp vụ. Nếu phát sinh lỗi, rollback và kiểm tra trạng thái dữ liệu trước khi thử lại.
+Với CSDL mới, chạy `database/seed.sql` đúng một lần trên schema mới chỉ có dữ liệu roles. Các ID mẫu được gán cố định; không chạy trên dữ liệu thật hoặc schema đã có dữ liệu nghiệp vụ. Nếu phát sinh lỗi, rollback và kiểm tra trạng thái dữ liệu trước khi thử lại.
 
 Chạy `database/test_queries.sql` để kiểm tra sức chứa, tỷ lệ lấp đầy và tính nhất quán hóa đơn. ERD dạng Mermaid nằm tại `docs/architecture/erd.md` và có thể xem trên GitHub sau khi merge. Tài khoản seed bị khóa; metadata ảnh chỉ là giả lập, không phải đối tượng S3 thật.
 
@@ -67,15 +73,19 @@ python -m backend.handlers.health
 python -m pytest tests/test_database.py tests/test_health.py -v
 ```
 
-Health Check phải trả 200 khi MySQL kết nối được. Unit Test sử dụng mock, không thay thế kiểm thử MySQL thực tế.
+Khi chạy health check, nhập access token của ADMIN hoặc STAFF khi được hỏi. API trả 200 khi xác thực thành công và kết nối được MySQL.
 
-Sau khi nhánh `feature/building-repository` được hợp nhất:
+Chạy unit test trước. Chỉ bật hai biến kiểm thử tích hợp khi `.env` trỏ tới MySQL thử nghiệm đã nạp `database/seed.sql`.
 
 ```powershell
 python -m pytest tests/ -v
 $env:RUN_MYSQL_INTEGRATION = "1"
-python -m pytest tests/test_building_integration.py -v
-Remove-Item Env:RUN_MYSQL_INTEGRATION
+$env:RUN_SEEDED_MYSQL_TESTS = "1"
+try {
+    python -m pytest tests/ -v
+} finally {
+    Remove-Item Env:RUN_MYSQL_INTEGRATION, Env:RUN_SEEDED_MYSQL_TESTS
+}
 ```
 
 Integration Test thực hiện CRUD trên database phát triển; không chạy trên dữ liệu thật.
@@ -87,7 +97,7 @@ Integration Test thực hiện CRUD trên database phát triển; không chạy 
 - Chuẩn bị VPC, private subnets, Security Group, DB Subnet Group, RDS MySQL và S3. RDS không mở cổng 3306 ra Internet.
 - Gắn tags Project và Owner cho tài nguyên; kiểm tra ngân sách, dừng/xóa tài nguyên sau mỗi buổi theo quy định.
 - SAM template hiện có tại `infra/template.yaml`; yêu cầu RDS endpoint, subnet IDs và Lambda Security Group ID. Cần chỉnh Role của Lambda sang LabRole có sẵn, kiểm tra tags, quyền triển khai và tích hợp S3/SNS trước khi deploy.
-- API Gateway hiện dùng AWS_IAM, nên yêu cầu ký SigV4 khi gọi API đã triển khai.
+- Cấu hình `JwtSecret` và `CorsOrigin` khi triển khai SAM.
 
 Minh chứng hiện có: SAM Validate và Build được ghi tại `evidence/week-01/README.md`. Build không chứng minh triển khai AWS thành công.
 
@@ -101,3 +111,7 @@ Week 1: nghiên cứu dịch vụ, thiết kế, cơ sở hạ tầng nền tả
 
 Ghi worklog thực tế tối thiểu 8 giờ/sinh viên/tuần. Lưu minh chứng AWS có Account ID, Region và thời gian, không để lộ secrets. Ghi rõ phần AI hỗ trợ (Repository, seed, ERD và bản README này); thành viên cần review, chạy thử và giải thích được mã nguồn trước khi nộp.
 
+## API quản lý ký túc xá
+
+Xem [hướng dẫn JWT, phân quyền, migration và kiểm thử](docs/management-api.md).
+Các API dùng Bearer JWT, kể cả `/health`. Chỉ đăng nhập và OPTIONS được phép gọi không cần token.
