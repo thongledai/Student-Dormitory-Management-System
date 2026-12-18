@@ -1,5 +1,12 @@
 # BÁO CÁO TIẾN ĐỘ ĐỒ ÁN – TUẦN 01
 
+**Sinh viên thực hiện**
+
+| Họ và tên     | Mã số sinh viên |
+| ------------- | --------------- |
+| Lê Châu Dưỡng | 24110189        |
+| Lê Đại Thông  | 24110344        |
+
 **Môn học:** Điện toán đám mây
 
 **Đề tài:** Student Dormitory Management System – Hệ thống quản lý ký túc xá sinh viên trên AWS
@@ -122,25 +129,24 @@ Tại thời điểm tổng hợp báo cáo:
 
 Toàn bộ commit trên các nhánh công việc hiện tại đã được tích hợp vào nhánh main.
 
-## 3. Phân công công việc và thời gian thực hiện
+## 3. Phân công công việc
 
-### 3.1. Thành viên 1 – Lê Châu Dưỡng
+### 3.1. Thành viên 1 – Lê Châu Dưỡng(duonglc0x)
 
 **Vai trò:** Phát triển Backend, xây dựng cấu hình AWS SAM và thiết lập nền tảng AWS.
 
-| STT | Công việc thực hiện                                               | Ngày thực hiện | Thời lượng dự kiến |
-| --- | ----------------------------------------------------------------- | -------------- | -----------------: |
-| 1   | Khởi tạo dự án và cấu trúc thư mục trên GitHub                    | 08/12/2026     |            0,5 giờ |
-| 2   | Phân tích nghiệp vụ và thiết kế cấu trúc cơ sở dữ liệu MySQL      | 09/12/2026     |              2 giờ |
-| 3   | Khởi tạo Backend, cấu hình kết nối MySQL và xây dựng Health Check | 09/12/2026     |            1,5 giờ |
-| 4   | Xây dựng Service và API quản lý tòa nhà                           | 10/12/2026     |              2 giờ |
-| 5   | Xây dựng mã nguồn kiểm thử kết nối cơ sở dữ liệu                  | 10/12/2026     |              1 giờ |
-| 6   | Khởi tạo AWS SAM Template và script Build                         | 10/12/2026     |            1,5 giờ |
-| 7   | Thực hiện SAM Validate và SAM Build, lưu minh chứng               | 10/12/2026     |            0,5 giờ |
-| 8   | Khởi động AWS Learner Lab, kiểm tra IAM LabRole                   | 11/12/2026     |              1 giờ |
-| 9   | Cấu hình AWS CLI và kiểm tra quyền truy cập các dịch vụ AWS       | 11/12/2026     |            1,5 giờ |
-| 10  | Viết tài liệu AWS Foundation, hướng dẫn AWS CLI và lưu minh chứng | 11/12/2026     |              1 giờ |
-|     | **Tổng thời gian dự kiến**                                        |                |       **12,5 giờ** |
+| STT | Công việc thực hiện                                               |
+| --- | ----------------------------------------------------------------- |
+| 1   | Khởi tạo dự án và cấu trúc thư mục trên GitHub                    |
+| 2   | Phân tích nghiệp vụ và thiết kế cấu trúc cơ sở dữ liệu MySQL      |
+| 3   | Khởi tạo Backend, cấu hình kết nối MySQL và xây dựng Health Check |
+| 4   | Xây dựng Service và API quản lý tòa nhà                           |
+| 5   | Xây dựng mã nguồn kiểm thử kết nối cơ sở dữ liệu                  |
+| 6   | Khởi tạo AWS SAM Template và script Build                         |
+| 7   | Thực hiện SAM Validate và SAM Build, lưu minh chứng               |
+| 8   | Khởi động AWS Learner Lab, kiểm tra IAM LabRole                   |
+| 9   | Cấu hình AWS CLI và kiểm tra quyền truy cập các dịch vụ AWS       |
+| 10  | Viết tài liệu AWS Foundation, hướng dẫn AWS CLI và lưu minh chứng |
 
 **Kết quả đạt được:**
 
@@ -155,21 +161,20 @@ Toàn bộ commit trên các nhánh công việc hiện tại đã được tíc
 
 **Vai trò:** Hoàn thiện tầng Repository, dữ liệu mẫu, thiết lập hạ tầng mạng và lưu trữ trên AWS.
 
-| STT | Công việc thực hiện                                        | Ngày ghi nhận trên GitHub | Thời lượng dự kiến |
-| --- | ---------------------------------------------------------- | ------------------------- | -----------------: |
-| 1   | Hoàn thiện tầng Repository quản lý tòa nhà                 | 11/12/2026                |            1,5 giờ |
-| 2   | Hoàn thiện giao dịch CRUD và xử lý lỗi cơ sở dữ liệu       | 11/12/2026                |            1,5 giờ |
-| 3   | Xây dựng và bổ sung mã nguồn kiểm thử CRUD tòa nhà         | 11/12/2026                |              1 giờ |
-| 4   | Xây dựng dữ liệu giả lập seed.sql và test_queries.sql      | 11/12/2026                |            1,5 giờ |
-| 5   | Xây dựng sơ đồ quan hệ thực thể ERD                        | 11/12/2026                |              1 giờ |
-| 6   | Cập nhật README và hướng dẫn thiết lập dự án               | 11/12/2026                |            0,5 giờ |
-| 7   | Khởi tạo và cấu hình Amazon VPC                            | 11/12/2026                |              1 giờ |
-| 8   | Thiết lập hai Private Subnet tại hai Availability Zone     | 11/12/2026                |            0,5 giờ |
-| 9   | Thiết lập Private Route Table                              | 11/12/2026                |            0,5 giờ |
-| 10  | Cấu hình Security Group cho Lambda và RDS                  | 11/12/2026                |              1 giờ |
-| 11  | Khởi tạo Amazon S3, cấu hình bảo mật và kiểm thử truy cập  | 11/12/2026                |            1,5 giờ |
-| 12  | Bổ sung Resource Tags, tài liệu và hình ảnh minh chứng AWS | 11/12/2026                |              1 giờ |
-|     | **Tổng thời gian dự kiến**                                 |                           |       **12,5 giờ** |
+| STT | Công việc thực hiện                                        |
+| --- | ---------------------------------------------------------- |
+| 1   | Hoàn thiện tầng Repository quản lý tòa nhà                 |
+| 2   | Hoàn thiện giao dịch CRUD và xử lý lỗi cơ sở dữ liệu       |
+| 3   | Xây dựng và bổ sung mã nguồn kiểm thử CRUD tòa nhà         |
+| 4   | Xây dựng dữ liệu giả lập seed.sql và test_queries.sql      |
+| 5   | Xây dựng sơ đồ quan hệ thực thể ERD                        |
+| 6   | Cập nhật README và hướng dẫn thiết lập dự án               |
+| 7   | Khởi tạo và cấu hình Amazon VPC                            |
+| 8   | Thiết lập hai Private Subnet tại hai Availability Zone     |
+| 9   | Thiết lập Private Route Table                              |
+| 10  | Cấu hình Security Group cho Lambda và RDS                  |
+| 11  | Khởi tạo Amazon S3, cấu hình bảo mật và kiểm thử truy cập  |
+| 12  | Bổ sung Resource Tags, tài liệu và hình ảnh minh chứng AWS |
 
 **Kết quả đạt được:**
 
@@ -181,19 +186,17 @@ Toàn bộ commit trên các nhánh công việc hiện tại đã được tíc
 - Khởi tạo S3 Bucket phục vụ lưu trữ hình ảnh.
 - Bổ sung tài liệu và hình ảnh minh chứng cấu hình AWS.
 
-### 3.3. Tổng hợp thời gian thực hiện
+### 3.3. Tổng hợp số công việc và thời gian ước lượng
 
-| Thành viên    | Số công việc | Thời lượng dự kiến | Tỷ lệ thời lượng |
-| ------------- | -----------: | -----------------: | ---------------: |
-| Lê Châu Dưỡng     |           10 |           12,5 giờ |              50% |
-| Lê Đại Thông  |           12 |           12,5 giờ |              50% |
-| **Tổng cộng** |       **22** |         **25 giờ** |         **100%** |
+| Thành viên    | Số công việc | Thời gian ước lượng |
+| ------------- | -----------: | ------------------: |
+| Lê Châu Dưỡng |           10 |            12,5 giờ |
+| Lê Đại Thông  |           12 |            12,5 giờ |
+| **Tổng cộng** |       **22** |          **25 giờ** |
 
 Hai thành viên phối hợp phát triển dự án thông qua GitHub, sử dụng các nhánh riêng theo từng nhiệm vụ và Pull Request để tích hợp mã nguồn vào nhánh main.
 
 Việc phân công tập trung vào hai nhóm nhiệm vụ chính: phát triển Backend và xây dựng hạ tầng điện toán đám mây. Qua đó, các thành viên có thể thực hiện công việc song song, hạn chế xung đột mã nguồn và đảm bảo tiến độ chung của dự án.
-
-_Ghi chú: Ngày ghi nhận công việc được tham chiếu từ lịch sử commit trên GitHub. Thời lượng trong bảng là số giờ ước tính, cần được từng thành viên xác nhận và thay thế bằng thời gian thực tế trước khi nộp báo cáo._
 
 ## 4. Kết quả đạt được
 

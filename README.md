@@ -1,117 +1,148 @@
 # Student Dormitory Management System (SDMS)
 
-Đồ án cuối kỳ môn Cloud Computing — Phase 1: hệ thống quản lý ký túc xá sinh viên trên AWS Learner Lab, sử dụng dữ liệu giả lập.
+Đồ án cuối kỳ môn **Điện toán đám mây** về quản lý ký túc xá sinh viên trên AWS Learner Lab. Hệ thống sử dụng dữ liệu giả lập để mô phỏng quy trình từ đăng ký chỗ ở, duyệt đơn và nhận phòng đến lập hóa đơn.
 
-## Phạm vi chức năng
+[Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 1](docs/reports/week-01.md) · [Báo cáo tuần 2](docs/reports/week-02.md)
 
-- [API quản lý tòa nhà, loại phòng, phòng, giường, điện nước và bảo trì](docs/architecture/facilities-api.md).
-- Đăng ký cư trú, duyệt đăng ký, quản lý hợp đồng.
-- Hóa đơn và thanh toán giả lập.
-- Báo cáo hư hỏng, lưu hình ảnh trên Amazon S3.
-- Thông báo qua Amazon SNS và thống kê tỷ lệ lấp đầy.
+| Sinh viên thực hiện | MSSV     |
+| ------------------- | -------- |
+| Lê Châu Dưỡng       | 24110189 |
+| Lê Đại Thông        | 24110344 |
 
-## Công nghệ và kiến trúc dự kiến
+## Chức năng và tiến độ
 
-Python 3.13, PyMySQL, MySQL 8.0, AWS Lambda, Amazon API Gateway (REST API), Amazon RDS, S3, SNS, CloudWatch, VPC và AWS SAM.
+| Thành phần                                                | Phạm vi hiện tại                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Giao diện React](frontend/README.md)                     | Tổng quan sức chứa, quản lý tài khoản và hồ sơ sinh viên, xem thông tin phòng và thông báo cá nhân.        |
+| [API quản lý](docs/management-api.md)                     | Đăng nhập bằng JWT, phân quyền `ADMIN`, `STAFF`, `STUDENT`, quản lý đăng ký lưu trú, hợp đồng và hóa đơn.  |
+| [API cơ sở vật chất](docs/architecture/facilities-api.md) | Quản lý tòa nhà, loại phòng, phòng, giường, đơn giá, chỉ số điện nước, phân bổ chi phí và yêu cầu bảo trì. |
+| [Hạ tầng AWS](infra/README.md)                            | Mẫu AWS SAM khai báo API Gateway và 7 hàm Lambda. RDS MySQL nằm trong mạng riêng của VPC.                  |
 
-Luồng xử lý Backend: API Gateway → Lambda Handler → Service → Repository → MySQL/RDS. RDS nằm trong mạng riêng; Lambda kết nối qua VPC và Security Group.
+**Kết quả tuần 2.** Ngày 17/12/2026, nhóm [triển khai hai hàm Lambda](evidence/week-02/aws/sam/12-sam-deploy-success.png), [xác nhận kết nối RDS](evidence/week-02/aws/sam/14-sam-health-check.png) và [truy vấn thành công danh sách, chi tiết tòa nhà qua API Gateway](evidence/week-02/aws/sam/15-sam-building-api-test.png). Nhóm đã [kiểm thử nghiệp vụ cư trú và hóa đơn trên máy cục bộ](evidence/week-02/README.md#kiểm-thử-backend-trên-môi-trường-local). Việc triển khai đầy đủ 7 hàm và kiểm thử từ giao diện đến RDS trên AWS còn cần xác minh.
 
-## Cấu trúc dự án
+Theo [lộ trình](docs/plans/roadmap.md), nhóm sẽ bổ sung thanh toán giả lập, lưu ảnh bảo trì trên S3, gửi thông báo qua SNS và kiểm tra giám sát bằng CloudWatch.
 
-| Thư mục | Nội dung |
-|---|---|
-| backend/config | Cấu hình ứng dụng và kết nối MySQL |
-| backend/handlers | Lambda handlers |
-| backend/services | Kiểm tra dữ liệu và nghiệp vụ |
-| backend/repositories | Truy cập dữ liệu |
-| database | SQL schema và dữ liệu giả lập |
-| tests | Unit Test và Integration Test |
-| infra | SAM template và công cụ build |
-| docs | Thiết kế, kế hoạch, báo cáo, worklog |
-| evidence | Minh chứng thực hiện |
-| monitoring | Tài liệu giám sát |
+## Kiến trúc
 
-## Thiết lập môi trường Local (Windows PowerShell)
+- **Máy cục bộ** — React 19 và Vite chuyển yêu cầu `/api/*` đến máy chủ Python tại `127.0.0.1:3000`. Backend truy cập MySQL qua PyMySQL. Máy chủ này chỉ phục vụ `/api/*` và `GET /health`. Các đường dẫn riêng như `/buildings` và `/rooms` được khai báo trong SAM.
+- **AWS** — API Gateway chuyển yêu cầu đến Lambda. Backend xử lý qua các lớp Handler → Service → Repository rồi kết nối RDS qua VPC. Xem [thiết kế hệ thống](docs/architecture/design.md) và [sơ đồ dữ liệu](docs/architecture/erd.md).
+
+## Chạy trên Windows
+
+Cài Git, Python 3.13, Node.js 22.12 trở lên, MySQL 8.0.16 trở lên và MySQL Workbench. Sử dụng cơ sở dữ liệu phát triển riêng vì các thao tác trên giao diện sẽ ghi vào MySQL.
+
+### 1. Chuẩn bị môi trường Python
+
+Nếu đã có mã nguồn, mở PowerShell tại thư mục gốc và bỏ qua hai lệnh đầu.
 
 ```powershell
 git clone https://github.com/thongledai/Student-Dormitory-Management-System.git
-cd Student-Dormitory-Management-System
+Set-Location Student-Dormitory-Management-System
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r backend/requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Nếu đã có file .env, không sao chép đè lên file đó. Yêu cầu MySQL 8.0 hỗ trợ collation utf8mb4_0900_ai_ci và CHECK constraints (từ 8.0.16).
+### 2. Khởi tạo MySQL
 
-Mở MySQL Workbench với tài khoản quản trị có quyền tạo, gọi và xóa thủ tục. Chạy toàn bộ [sdms_schema.sql](database/sdms_schema.sql) với tùy chọn dừng khi gặp lỗi. File tự nhận diện CSDL trống hoặc schema cũ 13 bảng. Nếu đã có dữ liệu, đọc phần nâng cấp bên dưới trước khi chạy. Với bản cài mới, tạo tài khoản ứng dụng và cấp quyền tối thiểu (thay mật khẩu mẫu bằng mật khẩu riêng):
+**Nếu đã có dữ liệu**, đọc [hướng dẫn nâng cấp](#nâng-cấp-csdl-cũ) trước khi chạy SQL. Với bản cài mới, mở MySQL Workbench bằng tài khoản có quyền tạo cơ sở dữ liệu, tạo, gọi và xóa thủ tục. Bật tùy chọn dừng khi gặp lỗi và chạy toàn bộ [sdms_schema.sql](database/sdms_schema.sql).
+
+Tạo tài khoản ứng dụng với quyền đọc và ghi dữ liệu. Thay mật khẩu mẫu trước khi chạy.
 
 ```sql
 CREATE USER 'dormitory_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_STRONG_PASSWORD';
 GRANT SELECT, INSERT, UPDATE, DELETE ON dormitory_management.* TO 'dormitory_app'@'localhost';
 ```
 
-Cập nhật .env với DB_HOST=localhost, DB_PORT=3306, DB_NAME=dormitory_management, DB_USER=dormitory_app và mật khẩu tương ứng. Không commit .env hoặc thông tin xác thực AWS.
+Để dùng dữ liệu mẫu, chạy [seed.sql](database/seed.sql) **một lần** khi cơ sở dữ liệu mới chỉ có dữ liệu vai trò. Các ID được gán cố định. Nếu xảy ra lỗi, rollback và kiểm tra trạng thái trước khi thử lại. Chạy [test_queries.sql](database/test_queries.sql) để đối chiếu sức chứa, tỷ lệ lấp đầy và hóa đơn. Các tài khoản mẫu đều bị khóa và thông tin ảnh chỉ là dữ liệu mô phỏng.
 
-## Nâng cấp CSDL cũ
+### 3. Cấu hình và tạo quản trị viên
+
+Điền các giá trị sau vào `.env` tại thư mục gốc theo [tệp mẫu](.env.example).
+
+| Biến                 | Giá trị cho môi trường cục bộ             |
+| -------------------- | ----------------------------------------- |
+| `DB_HOST`, `DB_PORT` | `localhost`, `3306`                       |
+| `DB_NAME`, `DB_USER` | `dormitory_management`, `dormitory_app`   |
+| `DB_PASSWORD`        | Mật khẩu MySQL đã đặt ở bước 2            |
+| `JWT_SECRET`         | Chuỗi 64 ký tự hex tạo bằng lệnh bên dưới |
+| `CORS_ORIGIN`        | `http://127.0.0.1:5173`                   |
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Lưu khóa vừa tạo vào `JWT_SECRET`. Giữ khóa, mật khẩu và thông tin xác thực AWS ngoài Git và thư mục Frontend.
+
+Nếu chưa có tài khoản `ADMIN` đang hoạt động, chạy lệnh sau trong môi trường Python đã kích hoạt. Nhập email mới và mật khẩu từ 12 đến 128 ký tự.
+
+```powershell
+python -m backend.bootstrap_admin
+```
+
+### 4. Chạy Backend và Frontend
+
+**PowerShell 1** — Tại thư mục gốc, chạy Backend và chờ thông báo `MySQL OK`.
+
+```powershell
+python -m backend.local_server
+```
+
+**PowerShell 2** — Mở cửa sổ mới tại thư mục gốc để chạy giao diện.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Mở [http://127.0.0.1:5173](http://127.0.0.1:5173) và đăng nhập bằng tài khoản quản trị. Để kiểm tra nhanh, tạo tài khoản `STUDENT`, liên kết với hồ sơ sinh viên rồi đăng nhập ở cửa sổ riêng. Xem thêm [kịch bản kiểm tra giao diện](frontend/README.md#kiểm-tra-nhanh).
+
+### Nâng cấp CSDL cũ
 
 Nếu đã dùng schema 13 bảng, sao lưu và tạm dừng ghi trước khi chạy `database/sdms_schema.sql`. MySQL tự commit DDL. Nếu có lỗi, kiểm tra trạng thái và khôi phục bản sao trước khi chạy lại. Thủ tục `sdms_setup_facilities` được xóa khi chạy thành công. Nếu quá trình bị ngắt, kiểm tra và xóa thủ tục còn sót của lần chạy đó trước khi thử lại.
 
 Migration tạo giường theo sức chứa và tạm gán cho hợp đồng ACTIVE, RESERVED theo ID tăng dần trong phòng. Đối chiếu số giường thực tế trước khi mở đăng ký. Hóa đơn cũ giữ nguyên phí, không tự tạo chỉ số hay phân bổ từ số tiền đã thu. Truy vấn đối soát phân bổ có thể báo các hóa đơn cũ này.
 
-## Dữ liệu mẫu và ERD
-
-Với CSDL mới, chạy `database/seed.sql` đúng một lần trên schema mới chỉ có dữ liệu roles. Các ID mẫu được gán cố định; không chạy trên dữ liệu thật hoặc schema đã có dữ liệu nghiệp vụ. Nếu phát sinh lỗi, rollback và kiểm tra trạng thái dữ liệu trước khi thử lại.
-
-Chạy `database/test_queries.sql` để kiểm tra sức chứa, tỷ lệ lấp đầy và tính nhất quán hóa đơn. ERD dạng Mermaid nằm tại `docs/architecture/erd.md` và có thể xem trên GitHub sau khi merge. Tài khoản seed bị khóa; metadata ảnh chỉ là giả lập, không phải đối tượng S3 thật.
+Nếu đã có đủ 17 bảng và chỉ thiếu `users.token_version`, có thể chạy riêng [001_token_version.sql](database/migrations/001_token_version.sql) đúng một lần thay cho tập lệnh tạo schema. Không chạy cả hai hoặc nạp lại dữ liệu mẫu.
 
 ## Kiểm thử
 
-```powershell
-python -m backend.config.database
-python -m backend.handlers.health
-python -m pytest tests/test_database.py tests/test_health.py -v
-```
-
-Khi chạy health check, nhập access token của ADMIN hoặc STAFF khi được hỏi. API trả 200 khi xác thực thành công và kết nối được MySQL.
-
-Chạy unit test trước. Chỉ bật hai biến kiểm thử tích hợp khi `.env` trỏ tới MySQL thử nghiệm đã nạp `database/seed.sql`.
+Từ thư mục gốc với môi trường Python đã kích hoạt, chạy bộ kiểm thử mặc định.
 
 ```powershell
 python -m pytest tests/ -v
-$env:RUN_MYSQL_INTEGRATION = "1"
-$env:RUN_SEEDED_MYSQL_TESTS = "1"
-try {
-    python -m pytest tests/ -v
-} finally {
-    Remove-Item Env:RUN_MYSQL_INTEGRATION, Env:RUN_SEEDED_MYSQL_TESTS
-}
 ```
 
-Integration Test thực hiện CRUD trên database phát triển; không chạy trên dữ liệu thật.
+Các bài kiểm thử quản lý mặc định dùng SQLite trong bộ nhớ. Ngày 18/12/2026, bộ kiểm thử mặc định ghi nhận **79 bài đạt, 10 bài bỏ qua** do chưa bật kiểm thử tích hợp MySQL. [Ảnh minh chứng tuần 2](evidence/week-02/backend/10-pytest-results.png) ghi lại lần chạy trước đó với 36 bài đạt và 2 bài bỏ qua.
 
-## Triển khai AWS Learner Lab
+| Kiểm thử tích hợp                    | Cách bật trong PowerShell           | Điều kiện                                                                                                                           |
+| ------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| CRUD tòa nhà                         | `$env:RUN_MYSQL_INTEGRATION = "1"`  | MySQL thử nghiệm theo cấu hình `.env`                                                                                               |
+| Cơ sở vật chất và phân quyền         | `$env:RUN_SEEDED_MYSQL_TESTS = "1"` | MySQL thử nghiệm đã nạp dữ liệu mẫu                                                                                                 |
+| Nghiệp vụ quản lý và duyệt đồng thời | `$env:SDMS_TEST_MYSQL = "1"`        | Cấu hình `SDMS_TEST_USER`, `SDMS_TEST_PASSWORD` và quyền tạo, xóa cơ sở dữ liệu thử nghiệm theo [hướng dẫn](docs/management-api.md) |
 
-- Chỉ sử dụng us-east-1 hoặc us-west-2; thống nhất một Region trong nhóm.
-- Sử dụng LabRole/LabInstanceProfile có sẵn, không tạo IAM user/role.
-- Chuẩn bị VPC, private subnets, Security Group, DB Subnet Group, RDS MySQL và S3. RDS không mở cổng 3306 ra Internet.
-- Gắn tags Project và Owner cho tài nguyên; kiểm tra ngân sách, dừng/xóa tài nguyên sau mỗi buổi theo quy định.
-- SAM template hiện có tại `infra/template.yaml`; yêu cầu RDS endpoint, subnet IDs và Lambda Security Group ID. Cần chỉnh Role của Lambda sang LabRole có sẵn, kiểm tra tags, quyền triển khai và tích hợp S3/SNS trước khi deploy.
-- Cấu hình `JwtSecret` và `CorsOrigin` khi triển khai SAM.
+Chỉ bật các biến cần thiết trong một cửa sổ PowerShell riêng rồi chạy lại pytest. Các bài tích hợp có thể thay đổi dữ liệu. Đóng cửa sổ sau khi chạy để bỏ các biến tạm thời.
 
-Minh chứng hiện có: SAM Validate và Build được ghi tại `evidence/week-01/README.md`. Build không chứng minh triển khai AWS thành công.
+Để kiểm tra API thủ công, gửi email và mật khẩu qua `POST /api/auth/login`. Dùng `Authorization: Bearer <access_token>` cho những yêu cầu tiếp theo. Chỉ đăng nhập và `OPTIONS` được miễn xác thực. Với `ADMIN` hoặc `STAFF`, gọi `GET http://127.0.0.1:3000/health` và kiểm tra `database = CONNECTED`.
 
-## Làm việc nhóm
+## Triển khai AWS
 
-Tạo nhánh riêng theo nhiệm vụ, commit theo nhóm thay đổi, tạo Pull Request để thành viên còn lại review trước khi merge vào main.
+1. Khởi động AWS Learner Lab, kiểm tra [AWS CLI](docs/aws/aws-cli-setup.md) và phiên đăng nhập. Nhóm sử dụng `us-east-1`. Dùng ARN của `LabRole` có sẵn cho `LambdaExecutionRoleArn`.
+2. Chuẩn bị VPC, hai subnet riêng, DB Subnet Group và RDS MySQL. Chỉ cho phép kết nối MySQL từ nhóm bảo mật Lambda qua cổng 3306. Đối chiếu phiên bản schema trên RDS trước khi triển khai API mới.
+3. Làm theo [hướng dẫn AWS SAM](infra/README.md) để đóng gói, kiểm tra [template](infra/template.yaml) và triển khai. Truyền `DBPassword` và `JwtSecret` qua kênh bảo mật. Đặt `CorsOrigin` trùng với địa chỉ giao diện.
+4. Kiểm tra trạng thái stack, đăng nhập và gọi các API theo quyền của tài khoản. Gắn thẻ `Project`, `Owner`, kiểm tra ngân sách và xử lý tài nguyên cuối buổi theo quy định của lab.
 
-## Tiến độ
+## Cấu trúc dự án
 
-Week 1: nghiên cứu dịch vụ, thiết kế, cơ sở hạ tầng nền tảng, Database và kiểm thử ban đầu. Week 2: nghiệp vụ chính. Week 3: tích hợp, bảo mật, giám sát và IaC. Week 4: kiểm thử tổng thể, tối ưu chi phí, báo cáo và demo.
-
-Ghi worklog thực tế tối thiểu 8 giờ/sinh viên/tuần. Lưu minh chứng AWS có Account ID, Region và thời gian, không để lộ secrets. Ghi rõ phần AI hỗ trợ (Repository, seed, ERD và bản README này); thành viên cần review, chạy thử và giải thích được mã nguồn trước khi nộp.
-
-## API quản lý ký túc xá
-
-Xem [hướng dẫn JWT, phân quyền, migration và kiểm thử](docs/management-api.md).
-Các API dùng Bearer JWT, kể cả `/health`. Chỉ đăng nhập và OPTIONS được phép gọi không cần token.
+| Thư mục                | Nội dung                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| [backend/](backend/)   | Cấu hình, Lambda handler, nghiệp vụ, truy cập dữ liệu và máy chủ cục bộ                 |
+| [frontend/](frontend/) | Giao diện React và cấu hình Vite                                                        |
+| [database/](database/) | Schema, tập lệnh nâng cấp, dữ liệu mẫu và truy vấn kiểm tra                             |
+| [infra/](infra/)       | Mẫu AWS SAM và tập lệnh build                                                           |
+| [scripts/](scripts/)   | Công cụ kiểm tra tài khoản RDS và API tòa nhà                                           |
+| [tests/](tests/)       | Kiểm thử đơn vị và tích hợp                                                             |
+| [docs/](docs/)         | Kiến trúc, kế hoạch, báo cáo và nhật ký công việc                                       |
+| [evidence/](evidence/) | [Minh chứng tuần 1](evidence/week-01/README.md) và [tuần 2](evidence/week-02/README.md) |
