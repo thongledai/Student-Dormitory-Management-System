@@ -24,6 +24,13 @@ setup: BEGIN
   FROM information_schema.tables
   WHERE table_schema=DATABASE() AND table_type='BASE TABLE';
 
+  IF base_tables=13 AND facility_tables IN (0,4) AND NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='users' AND column_name='token_version'
+  ) THEN
+    ALTER TABLE users ADD COLUMN token_version BIGINT UNSIGNED NOT NULL DEFAULT 0;
+  END IF;
+
   IF base_tables=13 AND facility_tables=4 THEN
     LEAVE setup;
   ELSEIF total_tables<>0 AND (base_tables<>13 OR facility_tables<>0) THEN
@@ -42,6 +49,7 @@ setup: BEGIN
       role_id TINYINT UNSIGNED NOT NULL,
       email VARCHAR(255) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
+      token_version BIGINT UNSIGNED NOT NULL DEFAULT 0,
       full_name VARCHAR(150) NOT NULL,
       phone VARCHAR(20),
       status ENUM('ACTIVE','LOCKED') NOT NULL DEFAULT 'ACTIVE',
@@ -165,9 +173,9 @@ setup: BEGIN
       status ENUM('RESERVED','ACTIVE','COMPLETED','CANCELLED') NOT NULL DEFAULT 'RESERVED',
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       live_student_id BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('RESERVED','ACTIVE') THEN student_id ELSE NULL END) STORED,
+      live_bed_id BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('RESERVED','ACTIVE') THEN bed_id ELSE NULL END) STORED,
       UNIQUE KEY uq_contract_room (id, room_id),
       FOREIGN KEY (bed_id, room_id) REFERENCES beds(id, room_id),
-      live_bed_id BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('RESERVED','ACTIVE') THEN bed_id ELSE NULL END) STORED,
       UNIQUE KEY uq_live_bed (live_bed_id),
       CHECK (status NOT IN ('RESERVED','ACTIVE') OR bed_id IS NOT NULL),
       UNIQUE KEY uq_live_student (live_student_id),

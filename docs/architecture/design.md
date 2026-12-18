@@ -10,13 +10,13 @@ Tài liệu mô tả thiết kế tổng thể và ghi rõ trạng thái trong r
 | --- | --- |
 | Backend | Có health check và API quản lý tòa nhà, phòng, loại phòng, giường, điện nước và bảo trì, tổ chức theo handler, service và repository. |
 | Cơ sở dữ liệu | Có schema MySQL gồm 17 bảng và một view, dữ liệu mẫu và truy vấn kiểm tra. Các bảng nghiệp vụ chưa đồng nghĩa đã có API tương ứng. |
-| Hạ tầng | SAM template khai báo REST API và sáu Lambda, nhận thông tin MySQL, subnet và security group từ bên ngoài. |
+| Hạ tầng | SAM template khai báo REST API và bảy Lambda, nhận thông tin MySQL, subnet và security group từ bên ngoài. |
 | Giao diện, các nghiệp vụ còn lại | Chưa có mã triển khai trong repository; là phạm vi dự kiến. |
 | Môi trường AWS | Đã ghi nhận các bước chuẩn bị trong [AWS Foundation](../aws/aws-foundation.md); chưa có minh chứng SDMS đã hoạt động trên AWS. |
 
 ## 2. Người dùng và chức năng dự kiến
 
-Schema có ba vai trò `ADMIN`, `STAFF` và `STUDENT`. Bảng sau mô tả trách nhiệm dự kiến để định hướng phát triển; cơ chế đăng nhập và phân quyền theo vai trò trong ứng dụng chưa được triển khai.
+Schema có ba vai trò `ADMIN`, `STAFF` và `STUDENT`. Bảng sau mô tả trách nhiệm dự kiến để định hướng phát triển. Nhóm `/api` đã có đăng nhập và phân quyền theo vai trò.
 
 | Vai trò | Chức năng dự kiến |
 | --- | --- |
@@ -26,11 +26,12 @@ Schema có ba vai trò `ADMIN`, `STAFF` và `STUDENT`. Bảng sau mô tả trác
 
 ## 3. Kiến trúc tổng thể
 
-Sơ đồ sau thể hiện đường đi của các API được khai báo trong SAM template. Client phải có quyền IAM phù hợp và ký yêu cầu; giao diện người dùng chưa được triển khai. Cơ sở dữ liệu và mạng được chuẩn bị riêng.
+Sơ đồ sau thể hiện đường đi của các API được khai báo trong SAM template. Ngoài nhóm `/api`, client cần ký yêu cầu bằng SigV4. Hiện giao diện người dùng chưa được triển khai. Cơ sở dữ liệu và mạng được chuẩn bị riêng.
 
 ```mermaid
 flowchart LR
-    Client[Client được cấp quyền IAM] -->|HTTPS, ký SigV4| API[API Gateway REST API]
+    Client[Client] -->|HTTPS| API[API Gateway REST API]
+    API -->|/api| Management[Management Lambda JWT]
     API -->|GET /health| Health[Health Lambda]
     API -->|/buildings| Building[Building Lambda]
     API -->|/rooms, /room-types| Rooms[Room Lambda]
@@ -38,7 +39,8 @@ flowchart LR
     API -->|/utility-rates, /utility-readings| Utilities[Utility Lambda]
     API -->|/maintenance-requests| Maintenance[Maintenance Lambda]
     subgraph VPC["VPC được chuẩn bị riêng"]
-        Health --> DB[(MySQL / RDS)]
+        Health --> DB
+        Management --> DB[(MySQL / RDS)]
         Building --> DB
         Rooms --> DB
         Beds --> DB
@@ -77,7 +79,7 @@ Health handler kiểm tra MySQL bằng `SELECT 1`: trả HTTP 200 khi kết nố
 | GET, POST | `/buildings` | Liệt kê hoặc tạo tòa nhà. |
 | GET, PUT, PATCH, DELETE | `/buildings/{id}` | Xem, thay thế, cập nhật một phần hoặc xóa tòa nhà. |
 
-API tòa nhà trả `400` khi dữ liệu không hợp lệ, `404` khi không tìm thấy, `409` khi trùng mã hoặc bị ràng buộc tham chiếu và `500` khi có lỗi máy chủ. Chi tiết trường dữ liệu, mã phản hồi và ví dụ tại [building-api.md](building-api.md). Xem [API phòng, giường, điện nước và bảo trì](facilities-api.md) để tra cứu các đường dẫn và dữ liệu mẫu. API cư trú, phát hành hóa đơn và thanh toán chưa được khai báo.
+API tòa nhà trả `400` khi dữ liệu không hợp lệ, `404` khi không tìm thấy, `409` khi trùng mã hoặc bị ràng buộc tham chiếu và `500` khi có lỗi máy chủ. Chi tiết trường dữ liệu, mã phản hồi và ví dụ tại [building-api.md](building-api.md). Xem [API phòng, giường, điện nước và bảo trì](facilities-api.md) để tra cứu các đường dẫn và dữ liệu mẫu. Xem [API JWT, cư trú và hóa đơn](../management-api.md). Thanh toán chưa được triển khai.
 
 ## 5. Thiết kế dữ liệu
 

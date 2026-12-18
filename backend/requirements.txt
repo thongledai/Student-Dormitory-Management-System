@@ -3,3 +3,4 @@ PyMySQL
 python-dotenv
 cryptography
 pytest
+PyJWT>=2.12,<3

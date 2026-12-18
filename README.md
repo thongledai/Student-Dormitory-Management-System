@@ -97,7 +97,7 @@ Integration Test thực hiện CRUD trên database phát triển; không chạy 
 - Chuẩn bị VPC, private subnets, Security Group, DB Subnet Group, RDS MySQL và S3. RDS không mở cổng 3306 ra Internet.
 - Gắn tags Project và Owner cho tài nguyên; kiểm tra ngân sách, dừng/xóa tài nguyên sau mỗi buổi theo quy định.
 - SAM template hiện có tại `infra/template.yaml`; yêu cầu RDS endpoint, subnet IDs và Lambda Security Group ID. Cần chỉnh Role của Lambda sang LabRole có sẵn, kiểm tra tags, quyền triển khai và tích hợp S3/SNS trước khi deploy.
-- API Gateway hiện dùng AWS_IAM, nên yêu cầu ký SigV4 khi gọi API đã triển khai.
+- Các route ngoài `/api` yêu cầu ký SigV4. Xem hướng dẫn JWT bên dưới cho nhóm `/api`.
 
 Minh chứng hiện có: SAM Validate và Build được ghi tại `evidence/week-01/README.md`. Build không chứng minh triển khai AWS thành công.
 
@@ -110,3 +110,8 @@ Tạo nhánh riêng theo nhiệm vụ, commit theo nhóm thay đổi, tạo Pull
 Week 1: nghiên cứu dịch vụ, thiết kế, cơ sở hạ tầng nền tảng, Database và kiểm thử ban đầu. Week 2: nghiệp vụ chính. Week 3: tích hợp, bảo mật, giám sát và IaC. Week 4: kiểm thử tổng thể, tối ưu chi phí, báo cáo và demo.
 
 Ghi worklog thực tế tối thiểu 8 giờ/sinh viên/tuần. Lưu minh chứng AWS có Account ID, Region và thời gian, không để lộ secrets. Ghi rõ phần AI hỗ trợ (Repository, seed, ERD và bản README này); thành viên cần review, chạy thử và giải thích được mã nguồn trước khi nộp.
+
+## API quản lý ký túc xá
+
+Xem [hướng dẫn JWT, phân quyền, migration và kiểm thử](docs/management-api.md).
+Các route mới dưới `/api` dùng Bearer JWT. Các route ngoài `/api`, gồm `/health` và các API cơ sở vật chất, tiếp tục dùng AWS IAM.
