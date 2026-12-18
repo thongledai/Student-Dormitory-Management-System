@@ -25,6 +25,8 @@ DDL = "\n".join(re.findall(
     r"CREATE TABLE \w+ \(.*?\) ENGINE=InnoDB;",
     SCHEMA[:SCHEMA.index("CREATE TABLE maintenance_requests")] + SCHEMA[SCHEMA.index("CREATE TABLE utility_rates"):], re.S,
 ))
+DDL += "\n" + re.search(r"CREATE TABLE notifications .*?ENGINE=InnoDB;", SCHEMA, re.S).group()
+DDL += "\nCREATE VIEW v_room_availability AS" + SCHEMA.split("CREATE OR REPLACE VIEW v_room_availability AS")[1]
 PASSWORD = "Local-test-123!"
 STAY = {"room_id": 1, "requested_start": "2026-01-01", "requested_end": "2026-12-31"}
 
@@ -57,7 +59,7 @@ def sqlite_ddl():
         "INTEGER PRIMARY KEY",
         DDL,
     )
-    sql = sql.replace("CHAR_LENGTH", "length")
+    sql = sql.replace("CHAR_LENGTH", "length").replace("LEAST(", "min(").replace("GREATEST(", "max(")
     sql = re.sub(r"ENUM\([^)]+\)", "TEXT", sql)
     sql = re.sub(r"UNIQUE KEY \w+ ", "UNIQUE ", sql)
     sql = re.sub(r"\n +KEY [^\n]+", "", sql)
@@ -436,3 +438,42 @@ def test_concurrent_approval(api):
         "APPROVED",
         "PENDING",
     ]
+
+
+def test_portal_identity_and_permissions(api):
+    api("", "dashboard", 401)
+    api(3, "dashboard", 403)
+    api(3, "student-accounts", 403)
+    api(2, "users", 403)
+    for key in ("id", "role", "status", "email", "password"):
+        api(3, "auth/me", 400, "PATCH", {key: "ADMIN"})
+    changed = api(3, "auth/me", 200, "PATCH", {"full_name": "An", "phone": "0123456789"})
+    assert changed["role"] == "STUDENT" and "password_hash" not in changed
+    assert api(3, "auth/me")["full_name"] == "An"
+    assert api(4, "auth/me")["full_name"] == "Test"
+    with repo.transaction() as db:
+        db.insert("notifications", dict(recipient_id=3, type="GENERAL", title="Test", message="Private"))
+    assert api(3, "notifications")[0]["message"] == "Private"
+    assert api(4, "notifications") == []
+    assert api(2, "student-accounts") == []
+    account = api(1, "users", 201, "POST", dict(email="new@demo.test", password=PASSWORD,
+                                               full_name="New student", role="STUDENT"))
+    assert api(2, "student-accounts")[0]["id"] == account["id"]
+    api(2, "students", 201, "POST", dict(student_code="NEW", user_id=account["id"], gender="MALE"))
+    assert api(1, "student-accounts") == []
+
+
+def test_dashboard_and_student_room(api):
+    api(1, "dashboard", 400, queryStringParameters={"year": "x"})
+    stats = api(2, "dashboard")
+    assert stats["rooms"]["available"] == 1 and sum(stats["arrivals"]) == 0
+    api(3, "registrations", 201, "POST", STAY)
+    api(2, "registrations/1", 200, "PATCH", {"status": "APPROVED"})
+    assert api(3, "students")[0]["contract_status"] == "RESERVED"
+    assert api(1, "dashboard")["rooms"]["available"] == 0
+    api(2, "contracts/1", 200, "PATCH", {"status": "ACTIVE"})
+    stats = api(1, "dashboard")
+    assert stats["rooms"]["occupied"] == 1 and sum(stats["arrivals"]) == 1
+    student = api(3, "students")[0]
+    assert student["building_code"] == "B" and student["room_number"] == "1"
+    assert api(4, "students")[0]["room_number"] is None

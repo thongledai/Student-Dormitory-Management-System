@@ -11,8 +11,12 @@ SOURCES = {
         None,
     ),
     "students": (
-        "students t JOIN users u ON u.id=t.user_id",
-        "t.*,u.email,u.full_name,u.phone",
+        """students t JOIN users u ON u.id=t.user_id
+           LEFT JOIN contracts c ON c.student_id=t.id AND c.status IN ('ACTIVE','RESERVED')
+           LEFT JOIN rooms rm ON rm.id=c.room_id
+           LEFT JOIN buildings b ON b.id=rm.building_id""",
+        """t.*,u.email,u.full_name,u.phone,u.status,c.status AS contract_status,
+           c.start_date,c.end_date,rm.room_number,b.code AS building_code""",
         "t.user_id",
     ),
     "registrations": (
@@ -122,3 +126,43 @@ class Repository:
             if row["contract_id"] == contract_id:
                 amounts[kind] = int(row["amount"])
         return amounts
+
+    def notifications(self, uid):
+        self.cursor.execute(
+            """SELECT id,title,message,read_at,created_at FROM notifications
+               WHERE recipient_id=%s ORDER BY created_at DESC,id DESC LIMIT 10""",
+            (uid,),
+        )
+        return self.cursor.fetchall()
+
+    def unlinked_accounts(self):
+        self.cursor.execute(
+            """SELECT u.id,u.email,u.full_name FROM users u
+               JOIN roles r ON r.id=u.role_id
+               LEFT JOIN students s ON s.user_id=u.id
+               WHERE r.code='STUDENT' AND s.id IS NULL AND u.status='ACTIVE'
+               ORDER BY u.id DESC"""
+        )
+        return self.cursor.fetchall()
+
+    def room_totals(self):
+        return self.one(
+            """SELECT COUNT(*) AS total,
+                      COALESCE(SUM(capacity),0) AS capacity,
+                      COALESCE(SUM(occupied),0) AS occupied,
+                      COALESCE(SUM(available_for_registration),0) AS available,
+                      COUNT(CASE WHEN available_for_registration > 0 THEN 1 END) AS open_rooms,
+                      COUNT(CASE WHEN room_status <> 'ACTIVE' OR building_status <> 'ACTIVE'
+                            THEN 1 END) AS offline
+               FROM v_room_availability"""
+        )
+
+    def arrivals(self, year):
+        self.cursor.execute(
+            """SELECT SUBSTR(CAST(check_in_at AS CHAR(19)),6,2) AS month_key, COUNT(*) AS arrivals
+               FROM contracts WHERE check_in_at >= %s AND check_in_at < %s
+               AND status IN ('ACTIVE','COMPLETED')
+               GROUP BY month_key""",
+            (f"{year}-01-01", f"{year+1}-01-01"),
+        )
+        return self.cursor.fetchall()
