@@ -90,11 +90,25 @@ class AllocationService:
             if shares.keys() - {c["id"] for c in contracts}:
                 raise ValidationError("Contract is not eligible for this room and month")
             invoices = db.all(
-                """SELECT i.contract_id,i.electricity_fee,i.water_fee FROM invoices i
+                """SELECT i.id,i.contract_id,i.status,i.total_amount,i.electricity_fee,i.water_fee FROM invoices i
                    JOIN contracts c ON c.id=i.contract_id WHERE c.room_id=%s
                    AND i.billing_month=%s AND i.status<>'CANCELLED' FOR UPDATE""",
                 (row["room_id"], month))
             fee = "electricity_fee" if row["utility_type"] == "ELECTRICITY" else "water_fee"
-            if any(shares.get(i["contract_id"], 0) != i[fee] for i in invoices):
-                raise ConflictError("Allocation conflicts with issued invoices")
+            changes = []
+            for invoice in invoices:
+                amount = shares.get(invoice["contract_id"], 0)
+                if amount == invoice[fee]:
+                    continue
+                if invoice["status"] != "UNPAID" or db.one(
+                    """SELECT id FROM payments WHERE invoice_id=%s
+                       AND status IN ('PENDING','SUCCESS') LIMIT 1 FOR UPDATE""",
+                    (invoice["id"],),
+                ):
+                    raise ConflictError("Cannot change a paid invoice or a payment in progress")
+                if invoice["total_amount"] - invoice[fee] + amount <= 0:
+                    raise ConflictError("Invoice total must remain positive")
+                changes.append((invoice["id"], amount))
+            for invoice_id, amount in changes:
+                db.update_invoice_utility(invoice_id, fee, amount)
             return db.replace_allocations(row, shares)

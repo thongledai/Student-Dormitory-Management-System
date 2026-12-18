@@ -50,6 +50,11 @@ def invoice(db, actor, identifier, data):
             value = data[key]
             require(type(value) is int and 0 <= value < 10**14, "Invalid fee")
             values[key] = value
+    contract_id = old["contract_id"] if identifier else contract["id"]
+    for kind, amount in db.allocated_utilities(contract_id, month).items():
+        fee = "electricity_fee" if kind == "ELECTRICITY" else "water_fee"
+        require(fee not in data or data[fee] == amount, "Fee conflicts with utility allocation", 409)
+        values[fee] = amount
     require(sum(values.values()) > 0, "Total must be positive")
     if "due_date" in data:
         due = day(data["due_date"])

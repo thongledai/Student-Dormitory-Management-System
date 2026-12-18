@@ -92,7 +92,7 @@ def seeded_mysql():
         with patch("backend.repositories.facility_repository.get_connection", return_value=connection), \
                 patch.object(connection, "commit"), patch.object(connection, "rollback"), \
                 patch.object(connection, "close"):
-            yield
+            yield connection
     finally:
         connection.rollback()
         connection.close()
@@ -186,6 +186,21 @@ def test_meter_and_allocation(seeded_mysql):
     assert len(result) == 2 and request("GET", "allocations", key) == result
     request("PATCH", "utility-readings", key, {"current_reading": 107}, expected=409)
     request("PUT", "allocations", 1, [{"contract_id": 1, "amount": 100000}], expected=409)
+
+
+def test_reallocate_updates_unpaid_invoices_atomically(seeded_mysql):
+    with seeded_mysql.cursor() as cursor:
+        cursor.execute("UPDATE invoices SET status='UNPAID' WHERE id IN (1,2)")
+        cursor.execute("UPDATE payments SET status='FAILED' WHERE invoice_id=1")
+        cursor.execute("UPDATE payments SET status='PENDING' WHERE invoice_id=2")
+        split = [{"contract_id": 1, "amount": 60000}, {"contract_id": 2, "amount": 40000}]
+        request("PUT", "allocations", 1, split, expected=409)
+        cursor.execute("UPDATE payments SET status='FAILED' WHERE invoice_id=2")
+        for _ in range(2):
+            request("PUT", "allocations", 1, split)
+        cursor.execute("SELECT total_amount,water_fee FROM invoices WHERE id IN (1,2) ORDER BY id")
+        assert [(r["total_amount"], r["water_fee"]) for r in cursor.fetchall()] == [
+            (580000, 20000), (560000, 20000)]
 
 
 def test_maintenance_lifecycle(seeded_mysql):

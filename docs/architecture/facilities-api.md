@@ -72,7 +72,9 @@ API chọn giá gần nhất đã có hiệu lực, kiểm tra chỉ số nối 
 [{"contract_id":1,"amount":12000},{"contract_id":2,"amount":12001}]
 ```
 
-Tổng phải khớp số tiền tiêu thụ, hợp đồng phải có thời gian ở trong tháng tại phòng này. Không tự chia đều hay phát hành hóa đơn. Nếu đã có hóa đơn chưa hủy, phần chia phải khớp khoản phí trên hóa đơn. Sau khi phân bổ, chỉ số bị khóa.
+Tổng phải khớp số tiền tiêu thụ, hợp đồng phải có thời gian ở trong tháng tại phòng này. PUT thay toàn bộ danh sách, hợp đồng bị bỏ khỏi danh sách nhận phí 0 cho dịch vụ đó. API cập nhật khoản phí tương ứng trên hóa đơn UNPAID cùng phòng và tháng trong cùng giao dịch. Không tự phát hành hóa đơn. Sau khi phân bổ, chỉ số bị khóa.
+
+Hóa đơn CANCELLED được bỏ qua. Nếu phần chia làm thay đổi hóa đơn PAID, hóa đơn có thanh toán PENDING hoặc SUCCESS, hoặc khiến tổng hóa đơn về 0, API trả 409 và hủy toàn bộ thay đổi. Gửi lại cùng danh sách không cộng thêm tiền.
 
 ## Bảo trì
 

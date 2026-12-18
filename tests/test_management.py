@@ -23,7 +23,7 @@ SCHEMA = (Path(__file__).parents[1] / "database" / "sdms_schema.sql").read_text(
 # Extract fresh-install tables only, excluding the upgrade logic in the procedure.
 DDL = "\n".join(re.findall(
     r"CREATE TABLE \w+ \(.*?\) ENGINE=InnoDB;",
-    SCHEMA[:SCHEMA.index("CREATE TABLE maintenance_requests")], re.S,
+    SCHEMA[:SCHEMA.index("CREATE TABLE maintenance_requests")] + SCHEMA[SCHEMA.index("CREATE TABLE utility_rates"):], re.S,
 ))
 PASSWORD = "Local-test-123!"
 STAY = {"room_id": 1, "requested_start": "2026-01-01", "requested_end": "2026-12-31"}
@@ -66,6 +66,7 @@ def sqlite_ddl():
         sql.replace(" ENGINE=InnoDB", "")
         .replace(" ON UPDATE CURRENT_TIMESTAMP", "")
         .replace("DAYOFMONTH(billing_month) = 1", "substr(billing_month,9,2) = '01'")
+        .replace("DAYOFMONTH(effective_from) = 1", "substr(effective_from,9,2) = '01'")
     )
 
 
@@ -294,6 +295,31 @@ def test_capacity_rollback_and_release(api):
     api(2, "registrations/2", 200, "PATCH", {"status": "APPROVED"})
     contracts = api(4, "contracts")
     assert len(contracts) == 1 and contracts[0]["bed_id"] == 1
+
+
+def test_invoice_uses_allocated_fees(api):
+    api(3, "registrations", 201, "POST", STAY)
+    api(2, "registrations/1", 200, "PATCH", {"status": "APPROVED"})
+    api(2, "contracts/1", 200, "PATCH", {"status": "ACTIVE"})
+    month = "2026-05-01"
+    with repo.transaction() as db:
+        for kind, price in (("WATER", 12), ("ELECTRICITY", 30)):
+            rate = db.insert("utility_rates", dict(utility_type=kind, effective_from=month,
+                                                   unit_price=price))
+            reading = db.insert("utility_readings", dict(
+                room_id=1, billing_month=month, utility_type=kind, rate_id=rate,
+                unit_price=price, previous_reading=0, current_reading=2, recorded_by=2))
+            db.insert("utility_allocations", dict(reading_id=reading, room_id=1,
+                                                  contract_id=1, amount=2 * price))
+    payload = dict(contract_id=1, billing_month=month, due_date="2026-05-15")
+    api(2, "invoices", 409, "POST", {**payload, "water_fee": 1})
+    invoice = api(2, "invoices", 201, "POST", payload)
+    assert invoice["water_fee"] == 24 and invoice["electricity_fee"] == 60
+    assert invoice["total_amount"] == 184
+    api(2, "invoices/1", 409, "PATCH", {"electricity_fee": 0})
+    assert api(2, "invoices/1", 200, "PATCH", {"other_fee": 1})["total_amount"] == 185
+    other = dict(contract_id=1, billing_month="2026-06-01", due_date="2026-06-15")
+    assert api(2, "invoices", 201, "POST", other)["total_amount"] == 100
 
 
 def test_invoice_lifecycle(api):

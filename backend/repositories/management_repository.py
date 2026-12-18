@@ -104,3 +104,21 @@ class Repository:
             (room_id,),
         )
         return len(self.cursor.fetchall())
+
+    def allocated_utilities(self, contract_id, month):
+        # A completed room split assigns zero to contracts omitted from it.
+        self.cursor.execute(
+            """SELECT r.utility_type, a.contract_id, a.amount
+               FROM contracts c
+               JOIN utility_readings r ON r.room_id=c.room_id
+               JOIN utility_allocations a ON a.reading_id=r.id
+               WHERE c.id=%s AND r.billing_month=%s FOR UPDATE""",
+            (contract_id, month),
+        )
+        amounts = {}
+        for row in self.cursor.fetchall():
+            kind = row["utility_type"]
+            amounts.setdefault(kind, 0)
+            if row["contract_id"] == contract_id:
+                amounts[kind] = int(row["amount"])
+        return amounts

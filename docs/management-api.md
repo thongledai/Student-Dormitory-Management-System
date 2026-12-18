@@ -44,6 +44,8 @@ Khi nhân viên tạo đơn hộ, thêm student_id. Khi sinh viên tự tạo, h
 
 Hóa đơn dùng số nguyên VND, tiền phòng mặc định lấy từ hợp đồng. Mỗi hợp đồng chỉ có một hóa đơn mỗi tháng, kể cả khi đã hủy. Chỉ sửa hoặc hủy hóa đơn UNPAID chưa có giao dịch PENDING hoặc SUCCESS. Trạng thái PAID dành cho luồng thanh toán riêng.
 
+POST và PATCH hóa đơn tự lấy từng khoản điện, nước từ [phân bổ của phòng](architecture/facilities-api.md) theo hợp đồng và tháng. Có thể bỏ qua `electricity_fee` và `water_fee`. Nếu dịch vụ đã phân bổ, gửi số tiền khác phần chia sẽ trả 409. Nếu chưa phân bổ, vẫn có thể nhập tay. Lần phân bổ sau sẽ thay thế khoản nhập tay trên hóa đơn còn được phép sửa.
+
 ## Kiểm thử
 
 `python -m pytest tests/test_management.py -q` chạy trên SQLite trong bộ nhớ với DDL chuyển từ schema dự án. Không kiểm chứng khóa dòng, ENUM hay hành vi riêng của MySQL.

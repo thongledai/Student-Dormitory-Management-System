@@ -134,6 +134,11 @@ class FacilityRepository:
         return self.all("""SELECT reading_id, room_id, contract_id, amount
                            FROM utility_allocations WHERE reading_id=%s ORDER BY contract_id""", (key,))
 
+    def update_invoice_utility(self, key, fee, amount):
+        if fee not in ("electricity_fee", "water_fee"):
+            raise ValueError("Unsupported utility fee")
+        self.cursor.execute(f"UPDATE invoices SET {fee}=%s WHERE id=%s", (amount, key))
+
     def replace_allocations(self, reading, shares):
         self.cursor.execute("DELETE FROM utility_allocations WHERE reading_id=%s", (reading["id"],))
         self.cursor.executemany(
