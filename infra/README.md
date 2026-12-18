@@ -1,14 +1,21 @@
 # Hạ tầng backend SDMS với AWS SAM
 
-[template.yaml](template.yaml) khai báo REST API Regional trên Amazon API Gateway và hai hàm Lambda. API sử dụng xác thực `AWS_IAM`. Tên stage lấy từ tham số `Environment` (`dev`, `staging` hoặc `prod`).
+[template.yaml](template.yaml) khai báo REST API Regional trên Amazon API Gateway và sáu hàm Lambda. API sử dụng xác thực `AWS_IAM`. Tên stage lấy từ tham số `Environment` (`dev`, `staging` hoặc `prod`).
 
 | Hàm Lambda | Phương thức | Đường dẫn |
 |---|---|---|
 | `HealthFunction` | GET | `/health` |
 | `BuildingFunction` | GET, POST | `/buildings` |
 | `BuildingFunction` | GET, PUT, PATCH, DELETE | `/buildings/{id}` |
+| `RoomFunction` | CRUD | `/room-types`, `/rooms` |
+| `BedFunction` | CRUD | `/beds` |
+| `UtilityFunction` | CRUD | `/utility-rates`, `/utility-readings` |
+| `UtilityFunction` | GET, PUT | `/utility-readings/{id}/allocations` |
+| `MaintenanceFunction` | CRUD | `/maintenance-requests` |
 
-Cả hai hàm chạy Python 3.13 trên kiến trúc `x86_64`, có 256 MB bộ nhớ và thời gian chờ 30 giây.
+Các nhóm CRUD hỗ trợ GET, POST trên danh sách và GET, PUT, PATCH, DELETE trên `/{id}`. Xem [ví dụ gọi API](../docs/architecture/facilities-api.md).
+
+Các hàm chạy Python 3.13 trên kiến trúc `x86_64`, có 256 MB bộ nhớ và thời gian chờ 30 giây.
 
 ## Build và kiểm tra template
 

@@ -177,6 +177,270 @@ Resources:
             Path: /buildings/{id}
             Method: DELETE
 
+  RoomFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-room-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetRooms:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms
+            Method: GET
+        PostRooms:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms
+            Method: POST
+        GetRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: GET
+        PutRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: PUT
+        PatchRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: PATCH
+        DeleteRoomsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/{id}
+            Method: DELETE
+        GetRoomTypes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types
+            Method: GET
+        PostRoomTypes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types
+            Method: POST
+        GetRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: GET
+        PutRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: PUT
+        PatchRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: PATCH
+        DeleteRoomTypesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /room-types/{id}
+            Method: DELETE
+
+  BedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-bed-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetBeds:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds
+            Method: GET
+        PostBeds:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds
+            Method: POST
+        GetBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: GET
+        PutBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: PUT
+        PatchBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: PATCH
+        DeleteBedsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /beds/{id}
+            Method: DELETE
+
+  UtilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-utility-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetUtilityRates:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates
+            Method: GET
+        PostUtilityRates:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates
+            Method: POST
+        GetUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: GET
+        PutUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: PUT
+        PatchUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: PATCH
+        DeleteUtilityRatesById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-rates/{id}
+            Method: DELETE
+        GetUtilityReadings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings
+            Method: GET
+        PostUtilityReadings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings
+            Method: POST
+        GetUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: GET
+        PutUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: PUT
+        PatchUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: PATCH
+        DeleteUtilityReadingsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}
+            Method: DELETE
+        GetUtilityReadingsAllocations:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}/allocations
+            Method: GET
+        PutUtilityReadingsAllocations:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /utility-readings/{id}/allocations
+            Method: PUT
+
+  MaintenanceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub sdms-maintenance-${Environment}
+      CodeUri: .sam-src/
+      Handler: backend.handlers.facilities.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Events:
+        GetMaintenanceRequests:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests
+            Method: GET
+        PostMaintenanceRequests:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests
+            Method: POST
+        GetMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: GET
+        PutMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: PUT
+        PatchMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: PATCH
+        DeleteMaintenanceRequestsById:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /maintenance-requests/{id}
+            Method: DELETE
+
 # ========================================
 # OUTPUTS
 # ========================================

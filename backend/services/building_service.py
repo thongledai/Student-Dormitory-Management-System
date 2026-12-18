@@ -1,20 +1,9 @@
-﻿"""Validation and business rules for building management."""
+"""Validation and business rules for building management."""
 
 from pymysql import IntegrityError
 
 from backend.repositories.building_repository import BuildingRepository
-
-
-class ValidationError(ValueError):
-    pass
-
-
-class NotFoundError(Exception):
-    pass
-
-
-class ConflictError(Exception):
-    pass
+from backend.services.errors import ConflictError, NotFoundError, ValidationError
 
 
 class BuildingService:
@@ -66,8 +55,12 @@ class BuildingService:
             raise ConflictError("Building is referenced by other records") from error
         raise error
 
-    def list(self):
-        return self.repository.list()
+    def list(self, query=None):
+        rows = self.repository.list()
+        if query and "status" in query:
+            status = self._validate({"status": query["status"]}, partial=True)["status"]
+            return [row for row in rows if row["status"] == status]
+        return rows
 
     def get(self, building_id):
         building = self.repository.get(building_id)

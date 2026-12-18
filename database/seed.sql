@@ -36,6 +36,29 @@ INSERT INTO rooms (id,building_id,room_type_id,room_number,floor,capacity,monthl
 (3,1,1,'103',1,4,500000,'ACTIVE'),
 (4,2,2,'101',1,6,350000,'ACTIVE'),
 (5,2,2,'102',1,6,350000,'MAINTENANCE');
+INSERT INTO beds (id,room_id,bed_number) VALUES
+(1,1,'1'),
+(2,1,'2'),
+(3,2,'1'),
+(4,2,'2'),
+(5,2,'3'),
+(6,2,'4'),
+(7,3,'1'),
+(8,3,'2'),
+(9,3,'3'),
+(10,3,'4'),
+(11,4,'1'),
+(12,4,'2'),
+(13,4,'3'),
+(14,4,'4'),
+(15,4,'5'),
+(16,4,'6'),
+(17,5,'1'),
+(18,5,'2'),
+(19,5,'3'),
+(20,5,'4'),
+(21,5,'5'),
+(22,5,'6');
 -- Sáu đăng ký được duyệt, hai chờ duyệt, một bị từ chối và một đã hủy.
 INSERT INTO registrations (id,student_id,room_id,requested_start,requested_end,status,reviewed_by,reviewed_at,rejection_reason) VALUES
 (1,1,1,'2026-12-01','2027-06-01','APPROVED',2,'2026-11-25 09:00:00',NULL),
@@ -48,13 +71,13 @@ INSERT INTO registrations (id,student_id,room_id,requested_start,requested_end,s
 (8,8,3,'2026-12-01','2027-06-01','PENDING',NULL,NULL,NULL),
 (9,9,1,'2026-12-01','2027-06-01','REJECTED',2,'2026-11-25 09:00:00','Phòng đã đầy'),
 (10,10,4,'2026-12-01','2027-06-01','CANCELLED',NULL,NULL,NULL);
-INSERT INTO contracts (id,contract_code,registration_id,student_id,room_id,start_date,end_date,check_in_at,monthly_price,status) VALUES
-(1,'HD-DEMO-1',1,1,1,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
-(2,'HD-DEMO-2',2,2,1,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
-(3,'HD-DEMO-3',3,3,2,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
-(4,'HD-DEMO-4',4,4,3,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
-(5,'HD-DEMO-5',5,5,3,'2026-12-01','2027-06-01',NULL,500000,'RESERVED'),
-(6,'HD-DEMO-6',6,6,4,'2026-12-01','2027-06-01','2026-12-01 08:00:00',350000,'ACTIVE');
+INSERT INTO contracts (id,contract_code,registration_id,student_id,room_id,bed_id,start_date,end_date,check_in_at,monthly_price,status) VALUES
+(1,'HD-DEMO-1',1,1,1,1,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
+(2,'HD-DEMO-2',2,2,1,2,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
+(3,'HD-DEMO-3',3,3,2,3,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
+(4,'HD-DEMO-4',4,4,3,7,'2026-12-01','2027-06-01','2026-12-01 08:00:00',500000,'ACTIVE'),
+(5,'HD-DEMO-5',5,5,3,8,'2026-12-01','2027-06-01',NULL,500000,'RESERVED'),
+(6,'HD-DEMO-6',6,6,4,11,'2026-12-01','2027-06-01','2026-12-01 08:00:00',350000,'ACTIVE');
 -- Hóa đơn của hợp đồng đang cư trú; tổng tiền được MySQL tự tính.
 INSERT INTO invoices (id,invoice_code,contract_id,billing_month,room_fee,electricity_fee,water_fee,due_date,status,created_by) VALUES
 (1,'INV-DEMO-1',1,'2026-12-01',500000,50000,20000,'2026-12-15','PAID',2),
@@ -62,16 +85,39 @@ INSERT INTO invoices (id,invoice_code,contract_id,billing_month,room_fee,electri
 (3,'INV-DEMO-3',3,'2026-12-01',500000,50000,20000,'2026-12-15','UNPAID',2),
 (4,'INV-DEMO-4',4,'2026-12-01',500000,50000,20000,'2026-12-15','UNPAID',2),
 (5,'INV-DEMO-5',6,'2026-12-01',350000,50000,20000,'2026-12-15','UNPAID',2);
+INSERT INTO utility_rates (id,utility_type,effective_from,unit_price) VALUES
+(1,'ELECTRICITY','2026-12-01',2500),(2,'WATER','2026-12-01',10000);
+INSERT INTO utility_readings
+(id,room_id,billing_month,utility_type,rate_id,unit_price,previous_reading,current_reading,recorded_by) VALUES
+(1,1,'2026-12-01','ELECTRICITY',1,2500,100,140,2),
+(2,1,'2026-12-01','WATER',2,10000,100,104,2),
+(3,2,'2026-12-01','ELECTRICITY',1,2500,100,120,2),
+(4,2,'2026-12-01','WATER',2,10000,100,102,2),
+(5,3,'2026-12-01','ELECTRICITY',1,2500,100,120,2),
+(6,3,'2026-12-01','WATER',2,10000,100,102,2),
+(7,4,'2026-12-01','ELECTRICITY',1,2500,100,120,2),
+(8,4,'2026-12-01','WATER',2,10000,100,102,2);
+INSERT INTO utility_allocations (reading_id,contract_id,room_id,amount) VALUES
+(1,1,1,50000),
+(2,1,1,20000),
+(1,2,1,50000),
+(2,2,1,20000),
+(3,3,2,50000),
+(4,3,2,20000),
+(5,4,3,50000),
+(6,4,3,20000),
+(7,6,4,50000),
+(8,6,4,20000);
 INSERT INTO payments (invoice_id,transaction_code,idempotency_key,amount,status,paid_at) VALUES
 (1,'TX-DEMO-1','KEY-DEMO-1',570000,'SUCCESS','2026-12-05 09:00:00'),
 (2,'TX-DEMO-2','KEY-DEMO-2',570000,'SUCCESS','2026-12-05 10:00:00'),
 (3,'TX-DEMO-3','KEY-DEMO-3',570000,'FAILED',NULL),
 (4,'TX-DEMO-4','KEY-DEMO-4',570000,'PENDING',NULL);
-INSERT INTO maintenance_requests (id,contract_id,category,title,description,status,assigned_to,resolved_at) VALUES
-(1,1,'ELECTRICITY','Đèn hỏng','Dữ liệu minh họa','OPEN',NULL,NULL),
-(2,2,'WATER','Vòi nước rò rỉ','Dữ liệu minh họa','IN_PROGRESS',2,NULL),
-(3,3,'INTERNET','Mất kết nối','Dữ liệu minh họa','RESOLVED',2,'2026-12-06 09:00:00'),
-(4,4,'FURNITURE','Ghế hỏng','Dữ liệu minh họa','OPEN',NULL,NULL);
+INSERT INTO maintenance_requests (id,contract_id,building_id,room_id,reported_by,category,title,description,status,assigned_to,resolved_at) VALUES
+(1,1,1,1,3,'ELECTRICITY','Đèn hỏng','Dữ liệu minh họa','OPEN',NULL,NULL),
+(2,2,1,1,4,'WATER','Vòi nước rò rỉ','Dữ liệu minh họa','IN_PROGRESS',2,NULL),
+(3,3,1,2,5,'INTERNET','Mất kết nối','Dữ liệu minh họa','RESOLVED',2,'2026-12-06 09:00:00'),
+(4,4,1,3,6,'FURNITURE','Ghế hỏng','Dữ liệu minh họa','OPEN',NULL,NULL);
 -- Metadata giả lập; không khẳng định ảnh đã tồn tại trên S3.
 INSERT INTO documents (maintenance_request_id,uploaded_by,s3_bucket,s3_object_key,original_name,content_type,size_bytes,status) VALUES
 (1,3,'sdms-demo-placeholder','demo/1.jpg','1.jpg','image/jpeg',1024,'PENDING'),

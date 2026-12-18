@@ -1,6 +1,6 @@
 # Sơ đồ quan hệ thực thể (ERD)
 
-Sinh từ `database/sdms_schema.sql`: 13 bảng; quan hệ theo khóa ngoại, gồm khóa ghép giữa contracts và registrations. View `v_room_availability` là view tổng hợp, không phải bảng. Các FK nullable (reviewed_by, assigned_to, sender_id) cho phép không có bản ghi cha; ký hiệu trong sơ đồ thể hiện liên kết khi có giá trị.
+Sinh từ `database/sdms_schema.sql`: 17 bảng; quan hệ theo khóa ngoại, gồm khóa ghép giữa contracts và registrations. View `v_room_availability` là view tổng hợp, không phải bảng. Các FK nullable (ví dụ reviewed_by, assigned_to, reported_by) cho phép không có bản ghi cha; ký hiệu trong sơ đồ thể hiện liên kết khi có giá trị.
 
 ```mermaid
 erDiagram
@@ -57,10 +57,19 @@ erDiagram
         ENUM gender_policy
         ENUM status
     }
+    beds {
+        BIGINT id PK
+        BIGINT room_id FK
+        VARCHAR bed_number
+        ENUM status
+        DATETIME created_at
+        DATETIME updated_at
+    }
     registrations {
         BIGINT id PK
         BIGINT student_id FK
         BIGINT room_id FK
+        BIGINT bed_id FK
         DATE requested_start
         DATE requested_end
         ENUM status
@@ -77,6 +86,7 @@ erDiagram
         BIGINT registration_id FK
         BIGINT student_id FK
         BIGINT room_id FK
+        BIGINT bed_id FK
         DATE start_date
         DATE end_date
         DATETIME, check_in_at
@@ -85,6 +95,35 @@ erDiagram
         ENUM status
         DATETIME created_at
         BIGINT live_student_id
+        BIGINT live_bed_id
+    }
+    utility_rates {
+        BIGINT id PK
+        ENUM utility_type
+        DATE effective_from
+        DECIMAL unit_price
+        DATETIME created_at
+    }
+    utility_readings {
+        BIGINT id PK
+        BIGINT room_id FK
+        DATE billing_month
+        ENUM utility_type FK
+        BIGINT rate_id FK
+        DECIMAL unit_price FK
+        DECIMAL previous_reading
+        DECIMAL current_reading
+        DECIMAL consumption
+        DECIMAL total_amount
+        BIGINT recorded_by FK
+        DATETIME created_at
+        DATETIME updated_at
+    }
+    utility_allocations {
+        BIGINT reading_id PK, FK
+        BIGINT contract_id PK, FK
+        BIGINT room_id FK
+        DECIMAL amount
     }
     invoices {
         BIGINT id PK
@@ -116,6 +155,11 @@ erDiagram
     maintenance_requests {
         BIGINT id PK
         BIGINT contract_id FK
+        BIGINT building_id FK
+        BIGINT room_id FK
+        BIGINT bed_id FK
+        BIGINT reported_by FK
+        DECIMAL repair_cost
         ENUM category
         VARCHAR title
         TEXT description
@@ -162,7 +206,19 @@ erDiagram
     contracts ||--o{ invoices : "contract_id"
     users ||--o{ invoices : "created_by"
     invoices ||--o{ payments : "invoice_id"
-    contracts ||--o{ maintenance_requests : "contract_id"
+    rooms ||--o{ beds : "room_id"
+    beds |o--o{ registrations : "bed_id, room_id"
+    beds |o--o{ contracts : "bed_id, room_id"
+    rooms ||--o{ utility_readings : "room_id"
+    users ||--o{ utility_readings : "recorded_by"
+    utility_rates ||--o{ utility_readings : "rate_id, utility_type, unit_price"
+    utility_readings ||--o{ utility_allocations : "reading_id, room_id"
+    contracts ||--o{ utility_allocations : "contract_id, room_id"
+    buildings ||--o{ maintenance_requests : "building_id"
+    rooms |o--o{ maintenance_requests : "room_id, building_id"
+    beds |o--o{ maintenance_requests : "bed_id, room_id"
+    users |o--o{ maintenance_requests : "reported_by"
+    contracts |o--o{ maintenance_requests : "contract_id"
     users |o--o{ maintenance_requests : "assigned_to"
     maintenance_requests ||--o{ documents : "maintenance_request_id"
     users ||--o{ documents : "uploaded_by"
