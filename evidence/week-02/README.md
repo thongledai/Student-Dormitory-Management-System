@@ -134,3 +134,94 @@ Lệnh `sam validate --lint` xác nhận `infra/template.yaml` hợp lệ với 
 ![Kết quả kiểm tra template bằng SAM CLI](aws/sam/07-sam-validate.png)
 
 Các minh chứng trên xác nhận bước build và kiểm tra template. Chưa có minh chứng triển khai stack, gọi API hoặc kiểm tra kết nối từ Lambda đến RDS.
+
+
+---
+
+## Kiểm thử backend trên môi trường local
+
+- Môi trường: Windows, Python 3.13.14
+- Cơ sở dữ liệu: MySQL, schema `dormitory_management`
+- Địa chỉ API: `http://127.0.0.1:3000`
+- Công cụ kiểm thử: Postman và pytest 9.2.0
+- Phương thức xác thực: Bearer JWT
+- Vai trò sử dụng trong Postman: `ADMIN` và `STUDENT`
+
+### Mục đích sử dụng
+
+- Kiểm tra kết nối MySQL, xác thực JWT và quyền truy cập của từng vai trò.
+- Theo dõi một sinh viên từ lúc tạo tài khoản đến khi đăng ký lưu trú, nhận phòng và phát sinh hóa đơn.
+- Kiểm tra cách hệ thống xử lý yêu cầu thiếu JWT, truy cập vượt quyền, đăng ký trùng và đăng nhập bằng tài khoản bị khóa.
+
+### Minh chứng
+
+Các đường dẫn API trong bảng được tính từ địa chỉ local ở trên. Cột bên phải nêu tiêu chí đối chiếu với phản hồi trong từng ảnh.
+
+#### Kiểm tra kết nối và xác thực JWT
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [01. Kiểm tra trạng thái backend](backend/01-health-check.png) | `GET /health` trả về `200 OK` với `status = UP` và `database = CONNECTED`. |
+| [02. Đăng nhập quản trị viên](backend/02-jwt-login.png) | `POST /api/auth/login` trả về `200 OK`, loại token `Bearer` và thời hạn 900 giây. |
+| [03. Xem tài khoản hiện tại](backend/03-current-user.png) | `GET /api/auth/me` trả về `200 OK` với vai trò `ADMIN` và trạng thái `ACTIVE`. |
+
+#### Truy vấn dữ liệu và kiểm tra yêu cầu thiếu JWT
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [04. Danh sách tài khoản](backend/04-get-users.png) | `GET /api/users` trả về `200 OK`. Mỗi tài khoản có vai trò và trạng thái, không chứa `password_hash`. |
+| [05. Danh sách sinh viên](backend/05-get-students.png) | `GET /api/students` trả về `200 OK` cùng mã sinh viên và thông tin hồ sơ. |
+| [06. Danh sách đăng ký lưu trú](backend/06-get-registrations.png) | `GET /api/registrations` trả về `200 OK` cùng phòng đăng ký, thời gian lưu trú và trạng thái xét duyệt. |
+| [07. Danh sách hợp đồng](backend/07-get-contracts.png) | `GET /api/contracts` trả về `200 OK` cùng mã hợp đồng, sinh viên, phòng và trạng thái hợp đồng. |
+| [08. Danh sách hóa đơn](backend/08-get-invoices.png) | `GET /api/invoices` trả về `200 OK` cùng kỳ lập hóa đơn, tổng tiền và trạng thái thanh toán. |
+| [09. Truy cập khi thiếu JWT](backend/09-unauthorized-access.png) | Khi không gửi JWT, `GET /api/auth/me` trả về `401 Unauthorized` và thông báo `Authentication required`. |
+
+#### Kiểm thử tự động bằng pytest
+
+Chạy `python -m pytest tests/ -v` từ thư mục gốc của dự án. Trong 38 trường hợp kiểm thử, 36 trường hợp đạt, 2 trường hợp được bỏ qua và không có trường hợp thất bại.
+
+![10. Kết quả kiểm thử backend bằng pytest](backend/10-pytest-results.png)
+
+Hai trường hợp được bỏ qua trong lần chạy này gồm `test_building_api_with_mysql` (kiểm thử tích hợp quản lý tòa nhà với MySQL) và `test_concurrent_approval` (hai yêu cầu duyệt đồng thời khi phòng chỉ còn một chỗ).
+
+#### Quản lý tài khoản, hồ sơ sinh viên và phân quyền
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [11. Tạo tài khoản sinh viên](backend/11-create-user.png) | Quản trị viên gửi `POST /api/users`. API trả về `201 Created` với vai trò `STUDENT` và trạng thái `ACTIVE`. |
+| [12. Cập nhật tài khoản](backend/12-update-user.png) | `PATCH /api/users/{id}` trả về `200 OK` với họ tên và số điện thoại đã cập nhật. |
+| [13. Tạo hồ sơ sinh viên](backend/13-create-student.png) | `POST /api/students` trả về `201 Created`. Trường `user_id` trùng với ID tài khoản tạo ở bước 11. |
+| [14. Đăng nhập sinh viên](backend/14-student-login.png) | `POST /api/auth/login` trả về `200 OK` và cấp JWT cho tài khoản sinh viên vừa tạo. |
+| [15. Kiểm tra giới hạn quyền sinh viên](backend/15-forbidden-access.png) | Khi dùng JWT của sinh viên, `GET /api/users` trả về `403 Forbidden` và thông báo `Admin only`. |
+
+#### Đăng ký lưu trú và quản lý hợp đồng
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [16. Đăng ký lưu trú](backend/16-create-registration.png) | Sinh viên gửi `POST /api/registrations`. API trả về `201 Created` với trạng thái `PENDING`. |
+| [17. Duyệt đơn đăng ký](backend/17-approve-registration.png) | Quản trị viên gửi `PATCH /api/registrations/{id}`. API trả về `200 OK`, trạng thái `APPROVED` và thông tin người duyệt. |
+| [18. Kiểm tra hợp đồng được tạo tự động](backend/18-reserved-contract.png) | `GET /api/contracts` trả về `200 OK`. Hợp đồng có trạng thái `RESERVED` và `registration_id` trùng với ID đơn vừa duyệt. |
+| [19. Xác nhận nhận phòng](backend/19-activate-contract.png) | `PATCH /api/contracts/{id}` trả về `200 OK`. Hợp đồng chuyển từ `RESERVED` sang `ACTIVE` và ghi nhận thời điểm `check_in_at`. |
+
+#### Quản lý hóa đơn
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [20. Tạo hóa đơn](backend/20-create-invoice.png) | `POST /api/invoices` trả về `201 Created` với trạng thái `UNPAID`. Tổng tiền bằng tiền phòng cộng 65.000 đồng tiền điện và 35.000 đồng tiền nước. |
+| [21. Cập nhật hóa đơn](backend/21-update-invoice.png) | `PATCH /api/invoices/{id}` trả về `200 OK`. Khi `other_fee` tăng từ 0 lên 20.000 đồng, `total_amount` tăng đúng 20.000 đồng. |
+
+#### Kiểm tra đăng ký trùng và khóa tài khoản
+
+| Minh chứng | Kết quả cần đối chiếu |
+|---|---|
+| [22. Đăng ký khi đã có hợp đồng](backend/22-duplicate-registration.png) | Sinh viên đã có hợp đồng `ACTIVE` gửi lại `POST /api/registrations`. API trả về `409 Conflict` và thông báo `Existing contract`. |
+| [23. Khóa tài khoản sinh viên](backend/23-lock-account.png) | Quản trị viên gửi `PATCH /api/users/{id}`. API trả về `200 OK` với trạng thái tài khoản `LOCKED`. |
+| [24. Đăng nhập sau khi bị khóa](backend/24-locked-account-login.png) | Cùng tài khoản đã đăng nhập ở bước 14 gửi lại `POST /api/auth/login`. API trả về `401 Unauthorized`, thông báo `Login failed` và không cấp JWT. |
+
+### Kết quả kiểm tra
+
+- Backend phản hồi `200 OK` tại `/health` và xác nhận kết nối MySQL thành công.
+- Bộ kiểm thử tự động ghi nhận `36 passed, 2 skipped`. Các bài kiểm thử nghiệp vụ trong `test_management.py` sử dụng SQLite trong bộ nhớ ở lần chạy này.
+- Các mã `401`, `403` và `409` ở bước 09, 15, 22 và 24 là phản hồi mong đợi khi hệ thống từ chối yêu cầu.
+- Phạm vi minh chứng là môi trường local. Việc gọi API Gateway và kiểm tra kết nối từ Lambda đến RDS cần được xác minh riêng trên AWS.
+
