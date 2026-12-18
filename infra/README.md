@@ -8,6 +8,7 @@
 | `BuildingFunction` | GET, POST | `/buildings` |
 | `BuildingFunction` | GET, PUT, PATCH, DELETE | `/buildings/{id}` |
 | `RoomFunction` | CRUD | `/room-types`, `/rooms` |
+| `RoomFunction` | GET | `/rooms/summary` |
 | `BedFunction` | CRUD | `/beds` |
 | `UtilityFunction` | CRUD | `/utility-rates`, `/utility-readings` |
 | `UtilityFunction` | GET, PUT | `/utility-readings/{id}/allocations` |

@@ -86,7 +86,7 @@ DEFAULTS = {
 
 FILTERS = {
     "room_types": (),
-    "rooms": ("building_id", "room_type_id", "floor", "gender_policy", "status"),
+    "rooms": ("building_id", "room_type_id", "room_number", "floor", "gender_policy", "status"),
     "beds": ("room_id", "status"),
     "utility_rates": ("utility_type", "effective_from"),
     "utility_readings": ("room_id", "billing_month", "utility_type"),
@@ -106,6 +106,8 @@ def validate(table, data, *, partial=False, query=False):
     result = {}
     if not partial and not query:
         missing = fields.keys() - defaults.keys() - data.keys()
+        if table == "rooms":
+            missing -= {"capacity", "monthly_price"}
         if missing:
             raise ValidationError("Required fields: " + ", ".join(sorted(missing)))
         result.update(defaults)

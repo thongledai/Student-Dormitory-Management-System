@@ -191,6 +191,12 @@ Resources:
             RestApiId: !Ref DormitoryApi
             Path: /rooms
             Method: GET
+        GetRoomSummary:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DormitoryApi
+            Path: /rooms/summary
+            Method: GET
         PostRooms:
           Type: Api
           Properties:

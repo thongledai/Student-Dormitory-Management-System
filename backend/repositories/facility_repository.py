@@ -50,13 +50,52 @@ class FacilityRepository:
             raise NotFoundError("Record not found")
         return row
 
+    def rooms(self, filters, *, available=None, limit=None, offset=0, summary=False, key=None):
+        if filters.keys() - set(FILTERS["rooms"]):
+            raise ValueError("Unsupported room filter")
+        columns = """t.*, b.code AS building_code, b.name AS building_name,
+                     rt.name AS room_type_name, v.building_status, v.occupied, v.reserved,
+                     v.free_slots, v.available_for_registration"""
+        if summary:
+            columns = """COUNT(*) AS total_rooms,
+                         COUNT(CASE WHEN t.status='ACTIVE' THEN 1 END) AS active_rooms,
+                         COUNT(CASE WHEN t.status='MAINTENANCE' THEN 1 END) AS maintenance_rooms,
+                         COUNT(CASE WHEN t.status='INACTIVE' THEN 1 END) AS inactive_rooms,
+                         COUNT(CASE WHEN v.available_for_registration>0 THEN 1 END) AS available_rooms,
+                         COALESCE(SUM(t.capacity),0) AS capacity,
+                         COALESCE(SUM(v.occupied),0) AS occupied,
+                         COALESCE(SUM(v.reserved),0) AS reserved,
+                         COALESCE(SUM(v.available_for_registration),0) AS available_for_registration"""
+        sql = f"""SELECT {columns} FROM rooms t
+                  JOIN buildings b ON b.id=t.building_id
+                  JOIN room_types rt ON rt.id=t.room_type_id
+                  JOIN v_room_availability v ON v.room_id=t.id"""
+        if key is not None:
+            row = self.one(sql + " WHERE t.id=%s", (key,))
+            if not row:
+                raise NotFoundError("Room not found")
+            return row
+        conditions = [f"t.{field}=%s" for field in filters]
+        values = tuple(filters.values())
+        if available is not None:
+            conditions.append("v.available_for_registration>0" if available
+                              else "v.available_for_registration=0")
+        if conditions:
+            sql += " WHERE " + " AND ".join(conditions)
+        if summary:
+            return {k: int(v) for k, v in self.one(sql, values).items()}
+        sql += " ORDER BY t.id"
+        if limit is not None:
+            sql += " LIMIT %s OFFSET %s"
+            values += (limit, offset)
+        return self.all(sql, values)
+
     def read(self, table, filters, key=None):
         if table not in FIELDS or filters.keys() - set(FILTERS[table]):
             raise ValueError("Unsupported filter")
         sql = f"SELECT t.* FROM {table} t"
         if table == "rooms":
-            sql = """SELECT t.*, v.occupied, v.reserved, v.free_slots, v.available_for_registration
-                     FROM rooms t JOIN v_room_availability v ON v.room_id=t.id"""
+            return self.rooms(filters, key=key)
         elif table == "beds":
             sql = """SELECT t.*, CASE WHEN c.status='ACTIVE' THEN 'OCCUPIED'
                      WHEN c.status='RESERVED' THEN 'RESERVED' ELSE 'FREE' END AS occupancy

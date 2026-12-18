@@ -98,6 +98,52 @@ def seeded_mysql():
         connection.close()
 
 
+@pytest.mark.parametrize("query", [
+    {"available": "yes"}, {"limit": "0"}, {"limit": "101"}, {"offset": "1"},
+    {"limit": "10", "offset": "-1"}, {"room_number": " "},
+])
+def test_room_filters_reject_invalid_values(query):
+    request("GET", "rooms", query=query, expected=400)
+
+
+def test_summary_is_read_only_and_unpaged():
+    request("POST", "rooms/summary", data={}, expected=405)
+    request("GET", "rooms/summary", query={"limit": "1"}, expected=400)
+
+
+def test_room_summary_and_search(seeded_mysql):
+    assert request("GET", "rooms/summary") == {
+        "total_rooms": 5, "active_rooms": 4, "maintenance_rooms": 1, "inactive_rooms": 0,
+        "available_rooms": 3, "capacity": 22, "occupied": 5, "reserved": 1,
+        "available_for_registration": 10,
+    }
+    query = {"building_id": "1", "available": "true"}
+    assert request("GET", "rooms/summary", query=query)["available_for_registration"] == 5
+    rooms = request("GET", "rooms", query={**query, "limit": "1", "offset": "1"})
+    assert [room["id"] for room in rooms] == [3]
+    assert rooms[0]["building_code"] == "A" and rooms[0]["room_type_name"]
+    full = request("GET", "rooms", query={"available": "false"})
+    assert [room["id"] for room in full] == [1, 5]
+    match = request("GET", "rooms", query={"room_number": "101"})
+    assert [room["id"] for room in match] == [1, 4]
+    assert not any(request("GET", "rooms/summary", query={"floor": "99"}).values())
+
+
+def test_room_defaults_and_status(seeded_mysql):
+    data = {"building_id": 1, "room_type_id": 1, "floor": 1, "room_number": "104"}
+    row = request("POST", "rooms", data=data, expected=201)
+    assert row["capacity"] == 4 and row["monthly_price"] == "500000"
+    request("POST", "rooms", data=data, expected=409)
+    request("POST", "rooms", data={**data, "room_type_id": 99999}, expected=400)
+    updated = request("PATCH", "rooms", row["id"], {"room_type_id": 2})
+    assert updated["capacity"] == 4 and updated["monthly_price"] == "500000"
+    replaced = request("PUT", "rooms", row["id"], {**data, "room_type_id": 2, "monthly_price": 0})
+    assert replaced["capacity"] == 6 and replaced["monthly_price"] == "0"
+    blocked = request("PATCH", "rooms", 2, {"status": "MAINTENANCE"})
+    assert blocked["free_slots"] == 3 and blocked["available_for_registration"] == 0
+    assert request("GET", "rooms/summary")["available_for_registration"] == 7
+
+
 def test_room_and_bed_crud(seeded_mysql):
     kind = request("POST", "room-types", data={
         "name": "API test", "default_capacity": 1, "default_monthly_price": 0}, expected=201)
