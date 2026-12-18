@@ -13,6 +13,7 @@ from pymysql import IntegrityError, OperationalError
 from backend.handlers import access
 from backend.repositories.management_repository import transaction
 from backend.services import account_service as accounts
+from backend.services import portal
 from backend.services import residence_service as residence
 from backend.services.invoice_service import invoice
 from backend.services.security import ApiError, require
@@ -45,6 +46,21 @@ def dispatch(db, event):
     role = actor["role"]
     if (method, path) == ("GET", "auth/me"):
         return 200, db.read("users", actor["id"])
+    if (method, path) == ("PATCH", "auth/me"):
+        data = body(event)
+        accounts.fields(data, {"full_name", "phone"})
+        values = {k: accounts.string(v, 150 if k == "full_name" else 20)
+                  for k, v in data.items()}
+        db.update("users", actor["id"], values)
+        return 200, db.read("users", actor["id"])
+    if (method, path) == ("GET", "notifications"):
+        return 200, db.notifications(actor["id"])
+    if (method, path) == ("GET", "dashboard"):
+        require(role in ("ADMIN", "STAFF"), "Forbidden", 403)
+        return 200, portal.overview(db, event.get("queryStringParameters") or {})
+    if (method, path) == ("GET", "student-accounts"):
+        require(role in ("ADMIN", "STAFF"), "Forbidden", 403)
+        return 200, db.unlinked_accounts()
     if (method, path) == ("POST", "auth/change-password"):
         accounts.change_password(db, actor, body(event))
         return 200, {"signed_out": True}

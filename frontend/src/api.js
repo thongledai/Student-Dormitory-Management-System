@@ -1,0 +1,103 @@
+const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+const sessionKey = "sdms.access";
+export const token = () => sessionStorage.getItem(sessionKey);
+export function signOut(message = "") {
+  sessionStorage.removeItem(sessionKey);
+  window.dispatchEvent(new CustomEvent("sdms-logout", { detail: message }));
+}
+
+const messages = {
+  "Login failed": "Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.",
+  "Account linked to a student": "Tài khoản đã liên kết với hồ sơ sinh viên.",
+  "Student account required": "Hãy chọn tài khoản có vai trò sinh viên.",
+  "Password must contain 12-128 characters":
+    "Mật khẩu cần có từ 12 đến 128 ký tự.",
+  "Invalid email": "Email không hợp lệ.",
+  "Invalid text": "Kiểm tra độ dài và nội dung các trường đã nhập.",
+  "Invalid date": "Ngày không hợp lệ.",
+};
+export async function request(path, method = "GET", body) {
+  const login = path === "auth/login";
+  const jwt = login ? null : token();
+  if (!login && !jwt) throw Error("Vui lòng đăng nhập lại.");
+  const headers = { Accept: "application/json" };
+  if (jwt) headers.Authorization = "Bearer " + jwt;
+  if (body) headers["Content-Type"] = "application/json";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let res, data;
+  try {
+    res = await fetch(base + "/" + path, {
+      method,
+      headers,
+      signal: controller.signal,
+      cache: "no-store",
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    data = await res.json();
+  } catch (e) {
+    if (e.name === "AbortError")
+      throw Error("Máy chủ phản hồi chậm. Kiểm tra dữ liệu trước khi gửi lại.");
+    throw Error(
+      "Không nhận được phản hồi từ API. Kiểm tra máy chủ Python và cấu hình Vite.",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  if (jwt && jwt !== token()) throw Error("Phiên đăng nhập đã thay đổi.");
+  if (res.status === 401 && !login) {
+    signOut(
+      "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.",
+    );
+    throw Error("Phiên đăng nhập không còn hợp lệ.");
+  }
+  if (!res.ok)
+    throw Error(
+      messages[data.error] ||
+        {
+          400: "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
+          403: "Bạn không có quyền thực hiện thao tác này.",
+          404: "Không tìm thấy dữ liệu.",
+          409: "Dữ liệu bị trùng hoặc xung đột. Kiểm tra email, mã sinh viên và liên kết tài khoản.",
+          500: "Máy chủ gặp lỗi. Kiểm tra cấu hình JWT và schema MySQL.",
+          503: "Không kết nối được cơ sở dữ liệu.",
+        }[res.status] ||
+        "Yêu cầu thất bại (HTTP " + res.status + ").",
+    );
+  return data;
+}
+export async function signIn(email, password) {
+  const result = await request("auth/login", "POST", {
+    email: email.trim(),
+    password,
+  });
+  if (!result.access_token) throw Error("API không trả về JWT.");
+  sessionStorage.setItem(sessionKey, result.access_token);
+}
+export function person(row) {
+  return {
+    ...row,
+    name: row.full_name,
+    code: row.student_code,
+    role: row.role || "STUDENT",
+    locked: row.status === "LOCKED",
+    room: row.room_number
+      ? [row.building_code, row.room_number].filter(Boolean).join(" · ")
+      : "",
+    stay:
+      row.contract_status === "ACTIVE"
+        ? "Đang lưu trú"
+        : row.contract_status === "RESERVED"
+          ? "Đã giữ chỗ"
+          : "Chưa nhận phòng",
+  };
+}
+export async function listPeople(resource) {
+  const rows = [];
+  // The API caps each page at 100. Search and filters cover every page.
+  for (;;) {
+    const part = await request(resource + "?limit=100&offset=" + rows.length);
+    rows.push(...part.map(person));
+    if (part.length < 100) return rows;
+  }
+}

@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import { request, token, signIn, signOut, listPeople, person } from "./api";
+import Editor from "./Editor";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -22,13 +24,11 @@ import {
   ArrowRight,
   House,
   BedDouble,
-  MapPin,
-  Check,
   CalendarDays,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
-import { users, roles } from "./data";
+import { roles } from "./data";
 import Campus from "./Campus";
 import Dashboard from "./Dashboard";
 import { Brand, Avatar } from "./shared";
@@ -40,10 +40,9 @@ const pages = {
   home: ["Trang chủ", House],
   profile: ["Thông tin cá nhân", UserRound],
 };
-function Login({ start }) {
-  const [role, setRole] = useState("ADMIN"),
-    [show, toggle] = useState(false);
-  const [email, setEmail] = useState("admin@sdms.test");
+function Login({ start, busy, error }) {
+  const [show, toggle] = useState(false);
+  const [email, setEmail] = useState("");
   return (
     <main className="login">
       <div className="scene">
@@ -61,7 +60,7 @@ function Login({ start }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          start(role, email, new FormData(e.target).get("password"));
+          start(email, new FormData(e.target).get("password"));
         }}
       >
         <div className="mobileBrand">
@@ -69,30 +68,13 @@ function Login({ start }) {
         </div>
         <h1>Đăng nhập</h1>
         <p>Chào mừng bạn trở lại ký túc xá SDMS.</p>
-        <div className="tabs">
-          {["ADMIN", "STUDENT"].map((r) => (
-            <button
-              type="button"
-              className={role === r ? "selected" : ""}
-              onClick={() => {
-                setRole(r);
-                setEmail(
-                  r === "ADMIN" ? "admin@sdms.test" : "24110318@sdms.test",
-                );
-              }}
-              key={r}
-            >
-              {roles[r]}
-            </button>
-          ))}
-        </div>
         <label>
           Email
           <div className="field">
             <Mail />
             <input
               type="email"
-              autoComplete="off"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -106,8 +88,8 @@ function Login({ start }) {
             <input
               type={show ? "text" : "password"}
               name="password"
-              defaultValue="sdms-demo"
-              autoComplete="off"
+              maxLength={128}
+              autoComplete="current-password"
               required
             />
             <button
@@ -119,14 +101,10 @@ function Login({ start }) {
             </button>
           </div>
         </label>
-        <button className="primary">
-          Đăng nhập <ArrowRight size={18} />
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>
+          {busy ? "Đang đăng nhập…" : "Đăng nhập"} <ArrowRight size={18} />
         </button>
-        <p className="hint">
-          Bản demo · Mật khẩu mẫu <b>sdms-demo</b>
-          <br />
-          Chỉ sử dụng thông tin thử nghiệm.
-        </p>
       </form>
     </main>
   );
@@ -258,8 +236,14 @@ function Directory({ people, students, inspect, modify, lock, me }) {
                       <td>{p.faculty}</td>
                       <td>{p.room || "—"}</td>
                       <td>
-                        <small className={p.room ? "positive" : "waiting"}>
-                          {p.room ? "Đang lưu trú" : "Chưa nhận phòng"}
+                        <small
+                          className={
+                            p.contract_status === "ACTIVE"
+                              ? "positive"
+                              : "waiting"
+                          }
+                        >
+                          {p.stay}
                         </small>
                       </td>
                     </>
@@ -334,6 +318,7 @@ function Details({ p }) {
           ["Điện thoại", p.phone],
           ["Mã sinh viên", p.code],
           ["Khoa", p.faculty],
+          ["Lớp", p.class_name],
           ["Phòng", p.room],
           ["Tài khoản", p.locked ? "Đã khóa" : "Hoạt động"],
         ]
@@ -348,15 +333,28 @@ function Details({ p }) {
     </>
   );
 }
-function Student({ p, go }) {
+function Notices({ notices }) {
+  return notices.length ? (
+    notices.map((n) => (
+      <article key={n.id}>
+        <h3>{n.title}</h3>
+        <p>{n.message}</p>
+      </article>
+    ))
+  ) : (
+    <p>Chưa có thông báo.</p>
+  );
+}
+function Student({ p, go, notices }) {
+  const date = (value) => value.split("-").reverse().join("/");
   return (
     <>
       <section className="hero">
         <div>
           <b>CỔNG SINH VIÊN</b>
-          <h1>Xin chào, {p.name.split(" ").at(-1)}!</h1>
+          <h1>Xin chào, {p.name.trim().split(/\s+/).at(-1)}!</h1>
           <p>
-            {p.name} · MSSV {p.code}
+            {p.name} {p.code && " · MSSV " + p.code}
           </p>
           <button className="primary" onClick={() => go("profile")}>
             Hồ sơ của tôi <ArrowRight size={17} />
@@ -372,108 +370,231 @@ function Student({ p, go }) {
               <BedDouble />
             </i>
             <div>
-              <h2>{p.room ? "Phòng " + p.room : "Chưa nhận phòng"}</h2>
-              <p>Ký túc xá sinh viên</p>
+              <h2>
+                {p.room
+                  ? "Phòng " + p.room
+                  : p.code
+                    ? "Chưa nhận phòng"
+                    : "Chưa có hồ sơ sinh viên"}
+              </h2>
+              <p>
+                {!p.code
+                  ? "Liên hệ ban quản lý để tạo hồ sơ."
+                  : p.room
+                    ? p.stay
+                    : "Chưa có hợp đồng giữ chỗ hoặc đang lưu trú."}
+              </p>
             </div>
           </div>
-          {p.room && (
-            <>
-              <p className="row">
-                <MapPin size={17} /> Tòa {p.room.split(" · ")[0]} · Khu nội trú
-              </p>
-              <p className="row">
-                <CalendarDays size={17} /> Học kỳ 1 · Năm học 2026–2027
-              </p>
-            </>
+          {p.start_date && (
+            <p className="row">
+              <CalendarDays size={17} />
+              {date(p.start_date)} – {date(p.end_date)}
+            </p>
           )}
         </section>
         <section>
           <h2>Thông báo</h2>
-          <h3>Bảo trì hệ thống nước</h3>
-          <p>08:00 – 10:00, ngày 20/12 tại tòa A1.</p>
-          <h3>Đăng ký lưu trú học kỳ 2</h3>
-          <p>Tiếp nhận hồ sơ từ ngày 22/12.</p>
+          <Notices notices={notices} />
         </section>
       </div>
     </>
   );
 }
 function App() {
-  const [people, setPeople] = useState(users),
-    [uid, login] = useState(null),
-    [page, setPage] = useState("dashboard");
+  const [signed, setSigned] = useState(() => !!token()),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  React.useLayoutEffect(() => {
+    const clear = (e) => {
+      setSigned(false);
+      setError(e.detail || "");
+    };
+    window.addEventListener("sdms-logout", clear);
+    return () => window.removeEventListener("sdms-logout", clear);
+  }, []);
+  async function start(email, password) {
+    setBusy(true);
+    setError("");
+    try {
+      await signIn(email, password);
+      setSigned(true);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return signed ? <Session /> : <Login {...{ busy, start, error }} />;
+}
+function Session() {
+  const [account, setAccount] = useState(null),
+    [error, setError] = useState(""),
+    [version, retry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    request("auth/me")
+      .then((row) => {
+        if (current) setAccount(person(row));
+      })
+      .catch((e) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [version]);
+  useEffect(() => {
+    // The server verifies the signature and role. Only use exp to clear stale UI.
+    let exp;
+    try {
+      exp = JSON.parse(
+        atob(token().split(".")[1].replaceAll("-", "+").replaceAll("_", "/")),
+      ).exp;
+    } catch {}
+    if (!Number.isFinite(exp)) {
+      signOut("Vui lòng đăng nhập lại.");
+      return;
+    }
+    const timer = setTimeout(
+      () => signOut("Phiên đã hết hạn. Vui lòng đăng nhập lại."),
+      Math.max(0, exp * 1000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, []);
+  if (error)
+    return (
+      <section>
+        <p role="alert">{error}</p>
+        <button
+          onClick={() => {
+            setError("");
+            retry((v) => v + 1);
+          }}
+        >
+          Thử lại
+        </button>
+        <button onClick={() => signOut()}>Đăng xuất</button>
+      </section>
+    );
+  if (!account) return <p className="empty">Đang xác thực tài khoản…</p>;
+  return <Workspace account={account} setAccount={setAccount} />;
+}
+function Workspace({ account, setAccount }) {
+  const admin = account.role === "ADMIN",
+    staff = account.role === "STAFF";
+  const [page, setPage] = useState(admin || staff ? "dashboard" : "home");
+  const [people, setPeople] = useState([]),
+    [stats, setStats] = useState(null),
+    [year, setYear] = useState(null);
   const [menu, open] = useState(false),
     [panel, setPanel] = useState(""),
-    [modal, show] = useState(null),
+    [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState(false),
+    [saveError, setSaveError] = useState(""),
     [msg, setMsg] = useState("");
-  const me = people.find((p) => p.id === uid);
-  function notify(s) {
-    setMsg(s);
-    clearTimeout(window.toast);
-    window.toast = setTimeout(() => setMsg(""), 3200);
+  const [notices, setNotices] = useState([]),
+    [loading, setLoading] = useState(true),
+    [failure, setFailure] = useState("");
+  const [version, refresh] = useState(0);
+  const students = page === "students",
+    draft = modal?.p,
+    me = account;
+  function show(value) {
+    setSaveError("");
+    setModal(value);
   }
-  function go(key) {
-    setPage(key);
+  function go(k) {
+    setPage(k);
     open(false);
     setPanel("");
     show(null);
+    setMsg("");
+    refresh((v) => v + 1);
+  }
+  useEffect(() => {
+    if (!msg) return;
+    const timer = setTimeout(() => setMsg(""), 2600);
+    return () => clearTimeout(timer);
+  }, [msg]);
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      setLoading(true);
+      setFailure("");
+      const notifications = request("notifications")
+        .then((items) => {
+          if (current) setNotices(items);
+        })
+        .catch(() => {
+          if (current)
+            setNotices([
+              {
+                id: -1,
+                title: "Không tải được thông báo",
+                message: "Hãy thử lại sau.",
+                read_at: true,
+              },
+            ]);
+        });
+      if (page === "dashboard") {
+        const result = await request(
+          "dashboard" + (year ? "?year=" + year : ""),
+        );
+        if (current) setStats({ ...result, recent: result.recent.map(person) });
+      } else if (page === "accounts" || page === "students") {
+        const rows = await listPeople(
+          page === "accounts" ? "users" : "students",
+        );
+        if (current) setPeople(rows);
+      } else {
+        const row = await request("auth/me");
+        const student =
+          row.role === "STUDENT"
+            ? (await request("students?limit=1"))[0]
+            : null;
+        if (current) setAccount(person({ ...student, ...row }));
+      }
+      await notifications;
+    }
+    load()
+      .catch((e) => {
+        if (current) setFailure(e.message);
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [page, year, version, setAccount]);
+  const inspect = (p) => show({ type: "view", p }),
+    modify = (p) => show({ type: "edit", p });
+  async function save(data) {
+    if (busy) return;
+    setBusy(true);
+    setSaveError("");
+    try {
+      const own = !students && draft.id === me.id;
+      const path = own
+        ? "auth/me"
+        : (students ? "students" : "users") + (draft.id ? "/" + draft.id : "");
+      const saved = await request(path, draft.id ? "PATCH" : "POST", data);
+      if (own) setAccount(person({ ...me, ...saved }));
+      show(null);
+      setMsg("Đã lưu thay đổi.");
+      refresh((v) => v + 1);
+    } catch (e) {
+      setSaveError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
   const toast = msg && (
     <div className="toast" role="status">
       {msg}
     </div>
   );
-  if (!me)
-    return (
-      <>
-        <Login
-          start={(role, email, password) => {
-            const p = people.find(
-              (u) =>
-                u.email.toLowerCase() === email.trim().toLowerCase() &&
-                u.role === role,
-            );
-            if (!p || p.locked || password !== "sdms-demo")
-              return notify("Kiểm tra vai trò, email và mật khẩu mẫu.");
-            login(p.id);
-            go(role === "ADMIN" ? "dashboard" : "home");
-          }}
-        />
-        {toast}
-      </>
-    );
-  const admin = me.role === "ADMIN",
-    students = page === "students",
-    draft = modal?.p;
-  const inspect = (p) => show({ type: "view", p }),
-    modify = (p) => show({ type: "edit", p });
-  function save(e) {
-    e.preventDefault();
-    const p = {
-      ...draft,
-      ...Object.fromEntries(
-        Array.from(new FormData(e.target), ([k, v]) => [k, v.trim()]),
-      ),
-    };
-    if (!p.name || !p.email || (students && (!p.code || !p.faculty)))
-      return notify("Vui lòng nhập đủ thông tin.");
-    if (
-      people.some(
-        (u) =>
-          u.id !== p.id &&
-          (u.email.toLowerCase() === p.email.toLowerCase() ||
-            (p.code && u.code === p.code)),
-      )
-    )
-      return notify("Email hoặc mã sinh viên đã tồn tại.");
-    setPeople(
-      p.id
-        ? people.map((u) => (u.id === p.id ? p : u))
-        : [{ ...p, id: people.length + 1 }, ...people],
-    );
-    show(null);
-    notify("Đã lưu thay đổi trong phiên demo.");
-  }
   const nav = (k) => {
     const [label, Icon] = pages[k];
     return (
@@ -487,10 +608,7 @@ function App() {
       </button>
     );
   };
-  const exit = () => {
-    login(null);
-    go("dashboard");
-  };
+  const exit = () => signOut();
   return (
     <div
       className={"app " + (menu ? "switch" : "")}
@@ -505,7 +623,12 @@ function App() {
         <Brand />
         <nav>
           <b>MENU CHÍNH</b>
-          {(admin ? ["dashboard", "accounts", "students"] : ["home"]).map(nav)}
+          {(admin
+            ? ["dashboard", "accounts", "students"]
+            : staff
+              ? ["dashboard", "students"]
+              : ["home"]
+          ).map(nav)}
           <b>CÁ NHÂN</b>
           {nav("profile")}
         </nav>
@@ -527,13 +650,13 @@ function App() {
             <PanelLeft />
           </button>
           <span className="crumb">
-            {admin ? "Quản trị" : "Sinh viên"}
+            {roles[me.role]}
             <ChevronRight size={14} />
           </span>
           <b>{pages[page][0]}</b>
           <div className="controls" onClick={(e) => e.stopPropagation()}>
             <button
-              className="bell icon"
+              className={notices.some((n) => !n.read_at) ? "bell icon" : "icon"}
               aria-label="Thông báo"
               onClick={() => setPanel(panel === "notice" ? "" : "notice")}
             >
@@ -562,10 +685,7 @@ function App() {
                 ) : (
                   <>
                     <b>Thông báo</b>
-                    <p>
-                      Bảo trì hệ thống nước tòa A1 ngày 20/12, từ 08:00 đến
-                      10:00.
-                    </p>
+                    <Notices notices={notices} />
                   </>
                 )}
               </section>
@@ -573,39 +693,57 @@ function App() {
           </div>
         </header>
         <main className="workspace">
-          {page === "dashboard" && (
-            <Dashboard people={people} go={go} inspect={inspect} />
-          )}
-          {page === "home" && <Student p={me} go={go} />}
-          {page === "profile" && (
+          {loading ? (
+            <section role="status">Đang tải dữ liệu…</section>
+          ) : failure ? (
+            <section>
+              <p role="alert">{failure}</p>
+              <button className="link" onClick={() => refresh((v) => v + 1)}>
+                Thử lại
+              </button>
+            </section>
+          ) : (
             <>
-              <div className="heading">
-                <h1>Thông tin cá nhân</h1>
-                <button className="primary" onClick={() => modify(me)}>
-                  <PenLine size={16} />
-                  Chỉnh sửa
-                </button>
-              </div>
-              <section className="profile">
-                <Details p={me} />
-              </section>
+              {page === "dashboard" && stats && (
+                <Dashboard
+                  stats={stats}
+                  go={go}
+                  inspect={inspect}
+                  setYear={setYear}
+                />
+              )}
+              {page === "home" && <Student p={me} go={go} notices={notices} />}
+              {page === "profile" && (
+                <>
+                  <div className="heading">
+                    <h1>Thông tin cá nhân</h1>
+                    <button className="primary" onClick={() => modify(me)}>
+                      <PenLine size={16} />
+                      Chỉnh sửa
+                    </button>
+                  </div>
+                  <section className="profile">
+                    <Details p={me} />
+                  </section>
+                </>
+              )}
+              {(page === "accounts" || students) && (
+                <Directory
+                  key={page}
+                  {...{ people, students, me, inspect, modify }}
+                  lock={(p) => show({ type: "lock", p })}
+                />
+              )}
             </>
           )}
-          {(page === "accounts" || students) && (
-            <Directory
-              key={page}
-              {...{ people, students, me, inspect, modify }}
-              lock={(p) => show({ type: "lock", p })}
-            />
-          )}
-          <footer>SDMS · Dữ liệu minh họa</footer>
+          <footer>SDMS · Hệ thống quản lý ký túc xá</footer>
         </main>
       </div>
       {modal && (
         <div
           className="overlay"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) show(null);
+            if (!busy && e.target === e.currentTarget) show(null);
           }}
         >
           <section
@@ -616,7 +754,7 @@ function App() {
                 el.querySelector("button")?.focus();
             }}
             onKeyDown={(e) => {
-              if (e.key === "Escape") show(null);
+              if (!busy && e.key === "Escape") show(null);
             }}
           >
             <div className="row spread">
@@ -631,6 +769,7 @@ function App() {
               <button
                 aria-label="Đóng"
                 className="icon"
+                disabled={busy}
                 onClick={() => show(null)}
               >
                 <X />
@@ -646,62 +785,24 @@ function App() {
                 </p>
                 <button
                   className="primary"
-                  onClick={() => {
-                    setPeople(
-                      people.map((p) =>
-                        p.id === draft.id ? { ...p, locked: !p.locked } : p,
-                      ),
-                    );
-                    show(null);
-                    notify("Đã cập nhật tài khoản.");
-                  }}
+                  disabled={busy}
+                  onClick={() =>
+                    save({ status: draft.locked ? "ACTIVE" : "LOCKED" })
+                  }
                 >
                   Xác nhận
                 </button>
               </>
             ) : (
-              <form onSubmit={save}>
-                {Object.entries({
-                  name: "Họ tên",
-                  email: "Email",
-                  phone: "Điện thoại",
-                  ...(students
-                    ? {
-                        code: "Mã sinh viên",
-                        faculty: "Khoa",
-                        room: "Phòng (tùy chọn)",
-                      }
-                    : {}),
-                }).map(([k, label]) => (
-                  <label key={k}>
-                    {label}
-                    <input
-                      required={k !== "room"}
-                      type={k === "email" ? "email" : "text"}
-                      name={k}
-                      defaultValue={draft[k]}
-                      maxLength={100}
-                    />
-                  </label>
-                ))}
-                {page === "accounts" && draft.id !== uid && !draft.code && (
-                  <label>
-                    Vai trò
-                    <select name="role" defaultValue={draft.role}>
-                      {Object.entries(roles).map(([r, t]) => (
-                        <option key={r} value={r}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <button className="primary">
-                  <Check size={17} />
-                  Lưu thông tin
-                </button>
-              </form>
+              <Editor
+                draft={draft}
+                own={!students && draft.id === me.id}
+                students={students}
+                busy={busy}
+                save={save}
+              />
             )}
+            {saveError && <p role="alert">{saveError}</p>}
           </section>
         </div>
       )}

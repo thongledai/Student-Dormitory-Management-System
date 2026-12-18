@@ -911,3 +911,34 @@ form label {
     padding: 0 0 24px;
   }
 }
+[role="alert"] {
+  color: #b3382f;
+  margin: 14px 0;
+  line-height: 1.5;
+}
+.note,
+article p {
+  font-size: 13px;
+  margin-top: 10px;
+}
+article {
+  overflow-wrap: anywhere;
+}
+.popup {
+  max-height: 70vh;
+  overflow: auto;
+  max-width: min(340px, 92vw);
+}
+.login form > p {
+  margin-bottom: 24px;
+}
+.overlay select {
+  max-width: 100%;
+  min-width: 0;
+}
+.overlay label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.student section {
+  overflow-wrap: anywhere;
+}
