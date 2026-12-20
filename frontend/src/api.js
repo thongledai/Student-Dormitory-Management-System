@@ -39,7 +39,7 @@ export async function request(path, method = "GET", body) {
     if (e.name === "AbortError")
       throw Error("Máy chủ phản hồi chậm. Kiểm tra dữ liệu trước khi gửi lại.");
     throw Error(
-      "Không nhận được phản hồi từ API. Kiểm tra máy chủ Python và cấu hình Vite.",
+      "Không nhận được phản hồi từ API. Kiểm tra kết nối và cấu hình địa chỉ Backend.",
     );
   } finally {
     clearTimeout(timer);
