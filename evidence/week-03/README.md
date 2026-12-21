@@ -134,7 +134,7 @@ Kiểm tra dữ liệu trả về từ các API quản lý tòa nhà, giường,
 
 #### Danh sách tòa nhà
 
-![Danh sách tòa nhà A và B](aws/06-facilities-rooms.png)
+![Danh sách tòa nhà A và B](aws/06-facilities-buildings.png)
 
 #### Danh sách giường
 
@@ -157,7 +157,7 @@ Kiểm tra dữ liệu trả về từ các API quản lý tòa nhà, giường,
 | `GET /room-types` | 200 OK | Tên loại phòng, sức chứa và giá mặc định theo tháng |
 | `GET /maintenance-requests` | 200 OK | Loại sự cố, mô tả, mức ưu tiên và trạng thái xử lý |
 
-Ảnh 06 ghi nhận `GET /buildings` dù tên tệp có chữ `rooms`. Các ảnh 06–09 hiển thị biến `{{baseUrl}}` của Postman. Cần bổ sung ảnh thể hiện địa chỉ API Gateway thực tế khi kiểm thử `GET /rooms` và `GET /utility-rates`.
+Các ảnh 06–09 hiển thị biến `{{baseUrl}}` của Postman. Cần bổ sung ảnh thể hiện địa chỉ API Gateway thực tế khi kiểm thử `GET /rooms` và `GET /utility-rates`.
 
 ---
 
