@@ -1,4 +1,7 @@
-const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+// Chấp nhận cả ApiUrl của CloudFormation và URL đã có hậu tố /api.
+const apiUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api").replace(/\/+$/, "");
+const base = /^https:\/\/[\w-]+\.execute-api\.[\w-]+\.amazonaws\.com\//i.test(apiUrl)
+  && !apiUrl.endsWith("/api") ? apiUrl + "/api" : apiUrl;
 const sessionKey = "sdms.access";
 export const token = () => sessionStorage.getItem(sessionKey);
 export function signOut(message = "") {
