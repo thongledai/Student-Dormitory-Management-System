@@ -121,22 +121,21 @@ Kiểm tra khả năng tiếp nhận yêu cầu qua API Gateway và kết nối 
 
 ## Kiểm thử API Facilities bằng Postman
 
-- Môi trường: `dev`
-- Phương thức: GET
+- API Gateway: `https://9gzwubhwbj.execute-api.us-east-1.amazonaws.com/dev`
 - Xác thực: Bearer Token
-- Commit minh chứng: [`a6ca521`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/a6ca521caede4d231fea47793cbc31990eb25421)
+- Commit minh chứng: [`443d17a`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/443d17a4ef4aa6a5d580062cafd69d5dd6a901b5) (ảnh 10–11) và [`f14b149`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/f14b149f871c6bd0a649462f100c183bdd03ea80) (cập nhật ảnh 06–09).
 
 ### Mục đích sử dụng
 
-Kiểm tra dữ liệu trả về từ các API quản lý tòa nhà, giường, loại phòng và yêu cầu bảo trì.
+Kiểm tra dữ liệu phòng, giường, loại phòng, tòa nhà, yêu cầu bảo trì và đơn giá điện nước trên môi trường `dev`.
 
 ### Minh chứng
 
 #### Danh sách tòa nhà
 
-![Danh sách tòa nhà A và B](aws/06-facilities-buildings.png)
+![Danh sách tòa nhà](aws/06-facilities-buildings.png)
 
-#### Danh sách giường
+#### Danh sách giường và trạng thái sử dụng
 
 ![Danh sách giường và trạng thái sử dụng](aws/07-facilities-beds.png)
 
@@ -148,21 +147,99 @@ Kiểm tra dữ liệu trả về từ các API quản lý tòa nhà, giường,
 
 ![Danh sách yêu cầu bảo trì](aws/09-facilities-maintenance-requests.png)
 
+#### Danh sách phòng và số chỗ trống
+
+![Danh sách phòng và số chỗ trống](aws/10-facilities-rooms.png)
+
+#### Danh sách đơn giá điện nước
+
+![Danh sách đơn giá điện nước](aws/11-facilities-utility-rates.png)
+
 ### Kết quả kiểm tra
 
 | Endpoint | HTTP Status | Dữ liệu ghi nhận |
 |---|---|---|
 | `GET /buildings` | 200 OK | Tòa A và Tòa B có trạng thái `ACTIVE` |
-| `GET /beds` | 200 OK | Mã phòng, số giường và trạng thái sử dụng giường |
+| `GET /beds` | 200 OK | Mã phòng, số giường và trạng thái sử dụng |
 | `GET /room-types` | 200 OK | Tên loại phòng, sức chứa và giá mặc định theo tháng |
 | `GET /maintenance-requests` | 200 OK | Loại sự cố, mô tả, mức ưu tiên và trạng thái xử lý |
-
-Các ảnh 06–09 hiển thị biến `{{baseUrl}}` của Postman. Cần bổ sung ảnh thể hiện địa chỉ API Gateway thực tế khi kiểm thử `GET /rooms` và `GET /utility-rates`.
+| `GET /rooms` | 200 OK | Số phòng, sức chứa, giá thuê và số chỗ còn trống |
+| `GET /utility-rates` | 200 OK | API trả về danh sách rỗng `[]`. Chưa có dữ liệu để đối chiếu mức giá. |
 
 ---
 
-## Nội dung cần bổ sung minh chứng
+## Kiểm thử API Management và xác thực JWT bằng Postman
 
-- **Management và React trên AWS** — Ghi lại quá trình đăng nhập, gửi đơn, duyệt đơn, phân giường, nhận phòng và lập hóa đơn. Dùng cùng một hồ sơ sinh viên và đối chiếu mã đơn, hợp đồng, giường, hóa đơn với dữ liệu trên RDS. Chụp tab Network để xác nhận React gọi API Gateway.
-- **Kiểm thử MySQL** — Chạy `test_building_api_with_mysql` và `test_concurrent_approval` trên cơ sở dữ liệu thử nghiệm riêng. Khi phòng còn một chỗ, kết quả mong đợi là một yêu cầu thành công, một yêu cầu nhận HTTP 409 và chỉ một hợp đồng được tạo.
-- **Thanh toán giả lập** — Kiểm tra gửi lại cùng yêu cầu với cùng khóa idempotency, cả tuần tự và đồng thời. Đối chiếu bảng `payments` để xác nhận mỗi hóa đơn chỉ có một giao dịch thành công.
+- Region: us-east-1
+- API Gateway Stage: `dev`
+- Commit minh chứng: [`f14b149`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/f14b149f871c6bd0a649462f100c183bdd03ea80) (ảnh 12–18)
+
+### Mục đích sử dụng
+
+Kiểm tra các API tra cứu dữ liệu quản lý và đối chiếu phản hồi của cùng một endpoint khi có và khi thiếu JWT.
+
+### Minh chứng
+
+#### Thống kê trên Dashboard
+
+![Thống kê trên Dashboard](aws/12-management-dashboard.png)
+
+#### Danh sách tài khoản
+
+![Danh sách tài khoản](aws/13-management-users.png)
+
+#### Danh sách sinh viên
+
+![Danh sách sinh viên](aws/14-management-students.png)
+
+#### Danh sách đơn đăng ký lưu trú
+
+![Danh sách đơn đăng ký lưu trú](aws/15-management-registrations.png)
+
+#### Danh sách hợp đồng
+
+![Danh sách hợp đồng](aws/16-management-contracts.png)
+
+#### Danh sách hóa đơn
+
+![Danh sách hóa đơn](aws/17-management-invoices.png)
+
+#### Truy cập danh sách tài khoản khi thiếu JWT
+
+![Truy cập danh sách tài khoản khi thiếu JWT](aws/18-management-unauthorized.png)
+
+### Kết quả kiểm tra
+
+| Endpoint | HTTP Status | Dữ liệu ghi nhận |
+|---|---|---|
+| `GET /api/dashboard` | 200 OK | Thống kê 5 phòng với tổng sức chứa 22 chỗ. Ảnh 12 hiển thị biến `{{baseUrl}}` của Postman. |
+| `GET /api/users` | 200 OK | Danh sách tài khoản, vai trò và trạng thái |
+| `GET /api/students` | 200 OK | Mã sinh viên, thông tin hồ sơ và tình trạng lưu trú |
+| `GET /api/registrations` | 200 OK | Có đơn ở các trạng thái `PENDING`, `REJECTED` và `CANCELLED` |
+| `GET /api/contracts` | 200 OK | Hợp đồng `ACTIVE` và `RESERVED` có mã phòng và mã giường |
+| `GET /api/invoices` | 200 OK | Hóa đơn `INV-DEMO-5` có tổng tiền 420.000 đồng và trạng thái `UNPAID` |
+| `GET /api/users` khi thiếu JWT | 401 Unauthorized | API từ chối yêu cầu và trả về `Authentication required` |
+
+Một số ảnh hiển thị `Test Results 2/3` và cảnh báo kiểm tra `access_token`. Các bảng trên ghi nhận mã HTTP và nội dung phản hồi. Cần giới hạn kiểm tra cấp token ở request đăng nhập và kiểm tra cấu trúc dữ liệu riêng cho từng request GET.
+
+---
+
+## Cấu hình React gọi API Gateway
+
+- Mã nguồn: [frontend/src/api.js](../../frontend/src/api.js)
+- Commit: [`63bfbde`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/63bfbdecbdf14334bb72ca405dc2d64f095d23ba)
+
+Với `VITE_API_BASE_URL` là URL của stage `dev`, React dùng chung JWT và cách xử lý lỗi cho hai nhóm API.
+
+| Nhóm | Cách gọi | Đường dẫn trên API Gateway |
+|---|---|---|
+| Management | `request("dashboard")` | `/dev/api/dashboard` |
+| Facilities | `facilitiesRequest("rooms")` | `/dev/rooms` |
+
+---
+
+## Phạm vi kiểm thử và công việc tiếp theo
+
+- **React trên AWS** — Cần ghi lại luồng đăng nhập, gửi đơn, duyệt, phân giường, nhận phòng và lập hóa đơn trên cùng một hồ sơ. Đối chiếu dữ liệu với RDS và chụp tab Network để xác nhận địa chỉ API Gateway.
+- **Kiểm thử MySQL** — [Minh chứng trên nhánh kiểm thử](https://github.com/thongledai/Student-Dormitory-Management-System/tree/18456afca33ed89b3e9443c9a1be61acbe8d8602/evidence/week-03/testing) ghi nhận hai bài kiểm thử tích hợp tòa nhà và duyệt đồng thời đều đạt.
+- **Thanh toán giả lập** — Theo dõi riêng trên nhánh `feature/week-03-testing-payment`.
