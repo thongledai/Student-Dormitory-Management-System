@@ -1,7 +1,8 @@
 // Chấp nhận cả ApiUrl của CloudFormation và URL đã có hậu tố /api.
 const apiUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api").replace(/\/+$/, "");
-const base = /^https:\/\/[\w-]+\.execute-api\.[\w-]+\.amazonaws\.com\//i.test(apiUrl)
+const managementBase = /^https:\/\/[\w-]+\.execute-api\.[\w-]+\.amazonaws\.com\//i.test(apiUrl)
   && !apiUrl.endsWith("/api") ? apiUrl + "/api" : apiUrl;
+const facilitiesBase = managementBase.replace(/\/api$/, "");
 const sessionKey = "sdms.access";
 export const token = () => sessionStorage.getItem(sessionKey);
 export function signOut(message = "") {
@@ -19,8 +20,17 @@ const messages = {
   "Invalid text": "Kiểm tra độ dài và nội dung các trường đã nhập.",
   "Invalid date": "Ngày không hợp lệ.",
 };
-export async function request(path, method = "GET", body) {
-  const login = path === "auth/login";
+export function request(path, method = "GET", body) {
+  return send(managementBase, path, method, body);
+}
+
+export function facilitiesRequest(path, method = "GET", body) {
+  return send(facilitiesBase, path, method, body);
+}
+
+async function send(base, path, method, body) {
+  path = path.replace(/^\/+/, "");
+  const login = base === managementBase && path === "auth/login";
   const jwt = login ? null : token();
   if (!login && !jwt) throw Error("Vui lòng đăng nhập lại.");
   const headers = { Accept: "application/json" };
