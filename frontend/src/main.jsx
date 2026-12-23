@@ -31,6 +31,7 @@ import "./style.css";
 import { roles } from "./data";
 import Campus from "./Campus";
 import Dashboard from "./Dashboard";
+import Rooms from "./Rooms";
 import { Brand, Avatar } from "./shared";
 
 const pages = {
@@ -38,6 +39,7 @@ const pages = {
   accounts: ["Tài khoản", Users],
   students: ["Sinh viên", GraduationCap],
   home: ["Trang chủ", House],
+  rooms: ["Tra cứu phòng", BedDouble],
   profile: ["Thông tin cá nhân", UserRound],
 };
 function Login({ start, busy, error }) {
@@ -547,7 +549,7 @@ function Workspace({ account, setAccount }) {
           page === "accounts" ? "users" : "students",
         );
         if (current) setPeople(rows);
-      } else {
+      } else if (page !== "rooms") {
         const row = await request("auth/me");
         const student =
           row.role === "STUDENT"
@@ -627,7 +629,7 @@ function Workspace({ account, setAccount }) {
             ? ["dashboard", "accounts", "students"]
             : staff
               ? ["dashboard", "students"]
-              : ["home"]
+              : ["home", "rooms"]
           ).map(nav)}
           <b>CÁ NHÂN</b>
           {nav("profile")}
@@ -713,6 +715,7 @@ function Workspace({ account, setAccount }) {
                 />
               )}
               {page === "home" && <Student p={me} go={go} notices={notices} />}
+              {page === "rooms" && account.role === "STUDENT" && <Rooms />}
               {page === "profile" && (
                 <>
                   <div className="heading">

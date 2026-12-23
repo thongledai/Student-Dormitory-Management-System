@@ -1,0 +1,122 @@
+.room-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+}
+.room-filters .field {
+  flex: 2 1 190px;
+  min-width: 0;
+}
+.room-filters select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.room-filters label {
+  cursor: pointer;
+  margin: 0 6px;
+}
+.room-filters input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.room-count {
+  margin: 20px 0 12px;
+  font-size: 13px;
+}
+.room-grid,
+.bed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr));
+  gap: 16px;
+}
+.room-grid section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.room-tag,
+.bed-cell {
+  background: #f1f4f5;
+  color: #53636a;
+}
+.room-tag {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.room-tag.free,
+.bed-cell.free {
+  background: #e1f5ef;
+  color: #04664e;
+}
+.room-capacity,
+.room-grid p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.room-capacity {
+  margin: 8px 0 10px;
+}
+.room-capacity svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.room-price {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.room-price b {
+  font-size: 16px;
+  color: #172c31;
+}
+.bed-dialog {
+  width: min(490px, 94vw);
+  max-height: 88vh;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.bed-dialog::backdrop {
+  background: #082c2955;
+}
+.bed-dialog p {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.bed-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.bed-cell {
+  padding: 15px;
+  border-radius: 10px;
+}
+.bed-cell span {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.bed-cell.held {
+  background: #fff4df;
+  color: #905606;
+}
+.bed-cell.repair {
+  background: #fceceb;
+  color: #a23a34;
+}
