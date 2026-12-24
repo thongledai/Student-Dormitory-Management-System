@@ -18,6 +18,13 @@ const messages = {
     "Mật khẩu cần có từ 12 đến 128 ký tự.",
   "Invalid email": "Email không hợp lệ.",
   "Invalid text": "Kiểm tra độ dài và nội dung các trường đã nhập.",
+  "Invalid stay dates": "Ngày kết thúc phải sau ngày bắt đầu.",
+  "Room unavailable": "Phòng đã ngừng nhận đăng ký.",
+  "Room policy mismatch": "Giới tính trong hồ sơ không phù hợp với phòng.",
+  "Room full": "Phòng đã hết chỗ. Vui lòng chọn phòng khác.",
+  "No available bed": "Phòng không còn giường trống.",
+  "Existing contract": "Bạn đã có hợp đồng lưu trú hoặc đã được giữ chỗ.",
+  "Already processed": "Đơn đã được xử lý. Hãy làm mới danh sách.",
   "Invalid date": "Ngày không hợp lệ.",
 };
 export function request(path, method = "GET", body) {
@@ -67,6 +74,8 @@ async function send(base, path, method, body) {
   if (!res.ok)
     throw Error(
       messages[data.error] ||
+        (path.startsWith("registrations") && res.status === 409 &&
+          "Thông tin đã thay đổi. Hãy kiểm tra đơn và tình trạng phòng.") ||
         {
           400: "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
           403: "Bạn không có quyền thực hiện thao tác này.",

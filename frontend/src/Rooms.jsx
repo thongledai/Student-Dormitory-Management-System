@@ -4,12 +4,12 @@ import { facilitiesRequest } from "./api";
 import "./rooms.css";
 
 const policies = { ANY: "Không giới hạn", MALE: "Nam", FEMALE: "Nữ" };
-const prices = new Intl.NumberFormat("vi-VN", {
+export const prices = new Intl.NumberFormat("vi-VN", {
   style: "currency",
   currency: "VND",
 });
 
-function useFacilities(path) {
+export function useFacilities(path) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -117,8 +117,7 @@ function BedDetails({ room, close }) {
   );
 }
 
-export default function Rooms() {
-  const { rows, error, reload } = useFacilities("rooms");
+export default function Rooms({ rows, error, reload, children, action }) {
   const [building, setBuilding] = useState("");
   const [type, setType] = useState("");
   const [query, setQuery] = useState("");
@@ -154,6 +153,7 @@ export default function Rooms() {
           <RefreshCw size={16} /> Làm mới
         </button>
       </div>
+      {children}
       {error ? (
         <section role="alert">
           {error}{" "}
@@ -266,6 +266,7 @@ export default function Rooms() {
                     Xem giường <ChevronRight size={15} />
                   </button>
                 </div>
+                {action(room)}
               </section>
             ))}
           </div>
