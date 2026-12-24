@@ -57,3 +57,5 @@
 | Hóa đơn tháng 12/2026 trên giao diện quản trị | [`frontend/13-react-invoice-created.png`](frontend/13-react-invoice-created.png) |
 | Cảnh báo khi chọn lại tháng đã lập hóa đơn | [`frontend/14-react-duplicate-invoice-validation.png`](frontend/14-react-duplicate-invoice-validation.png) |
 | Sinh viên xem hóa đơn của hợp đồng #7 | [`frontend/15-react-student-invoice.png`](frontend/15-react-student-invoice.png) |
+| Màn hình đăng nhập của sinh viên | [`frontend/16-react-student-login.png`](frontend/16-react-student-login.png) |
+| Đăng nhập thành công qua backend AWS | [`frontend/17-react-login-aws-success.png`](frontend/17-react-login-aws-success.png) |
