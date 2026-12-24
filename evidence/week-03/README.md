@@ -238,8 +238,182 @@ Với `VITE_API_BASE_URL` là URL của stage `dev`, React dùng chung JWT và c
 
 ---
 
+## Kiểm thử React kết nối API Gateway sau khi đăng nhập
+
+- Giao diện: React chạy tại `http://localhost:5173`
+- Backend: API Gateway, stage `dev`, Region `us-east-1`
+- Commit mã nguồn: [`63bfbde`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/63bfbdecbdf14334bb72ca405dc2d64f095d23ba)
+- Commit minh chứng: [`2825ba1`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/2825ba1882e959b6eb8ce5a81f713ab1ed246d7d) (ảnh 00–01)
+
+### Mục đích sử dụng
+
+Xác nhận giao diện quản trị sau đăng nhập gọi được cả hai nhóm API trên AWS.
+
+### Minh chứng
+
+#### Tổng quan sau khi đăng nhập và phản hồi của API Management
+
+![Tổng quan sau khi đăng nhập và phản hồi của API Management](frontend/00-react-management-api.png)
+
+#### React lấy danh sách giường từ API Facilities
+
+![React lấy danh sách giường từ API Facilities](frontend/01-react-facilities-api.png)
+
+### Kết quả kiểm tra
+
+Tab Network ghi nhận `GET /dev/api/dashboard` và `GET /dev/beds` đều trả về HTTP `200 OK`. Ảnh 00 ghi nhận phiên quản trị đã đăng nhập.
+
+---
+
+## Tra cứu phòng và giường trống trên React
+
+- Vai trò: Sinh viên
+- Mã nguồn: [Rooms.jsx](../../frontend/src/Rooms.jsx)
+- Commit mã nguồn: [`241101f`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/241101fa353535e729b0213a1c14a63a8629c6c3)
+- Commit minh chứng: [`4ccaa2c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/4ccaa2c60574d87c652b8e700aaf113410b40341) (ảnh 02–05)
+
+### Mục đích sử dụng
+
+Chọn phòng phù hợp theo tòa nhà, giá thuê và số chỗ còn nhận đăng ký.
+
+### Minh chứng
+
+#### Danh sách phòng, giá thuê và số chỗ trống
+
+![Danh sách phòng, giá thuê và số chỗ trống](frontend/02-react-room-list.png)
+
+#### Lọc phòng còn chỗ tại tòa A
+
+![Lọc phòng còn chỗ tại tòa A](frontend/03-react-room-filter.png)
+
+#### Tình trạng từng giường tại phòng 102, tòa A
+
+![Tình trạng từng giường tại phòng 102, tòa A](frontend/04-react-bed-availability.png)
+
+#### Tra cứu giường theo phòng tại tòa B
+
+![Tra cứu giường theo phòng tại tòa B](frontend/05-react-room-beds-api.png)
+
+### Kết quả kiểm tra
+
+- Khi chọn tòa A và chỉ hiển thị phòng còn chỗ, danh sách còn phòng 102 và 103.
+- Phòng 102 có giường 1 đang sử dụng và ba giường trống. Giá thuê là 500.000 đồng/tháng.
+- Ảnh 05 minh họa một lượt tra cứu khác tại tòa B.
+
+---
+
+## Sinh viên gửi đơn đăng ký lưu trú
+
+- Mã nguồn: [Residence.jsx](../../frontend/src/Residence.jsx)
+- Commit mã nguồn: [`6c035c3`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/6c035c3969e129c6bc7c2795027b02de2bf83c70)
+- Commit minh chứng: [`14b3812`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/14b38129f621e36ef5124759e49a8805a4916381) (ảnh 06–08)
+
+### Mục đích sử dụng
+
+Kiểm tra việc gửi đơn từ phòng đã chọn và theo dõi trạng thái trước khi quản trị viên xét duyệt.
+
+### Minh chứng
+
+#### Thông tin đăng ký lưu trú tại phòng 102, tòa A
+
+![Thông tin đăng ký lưu trú tại phòng 102, tòa A](frontend/06-react-registration-form.png)
+
+#### Thông báo gửi đơn thành công
+
+![Thông báo gửi đơn thành công](frontend/07-react-registration-success.png)
+
+#### Đơn #11 đang chờ duyệt trong tài khoản sinh viên
+
+![Đơn #11 đang chờ duyệt trong tài khoản sinh viên](frontend/08-react-registration-pending.png)
+
+### Kết quả kiểm tra
+
+Sinh viên đăng ký phòng 102, tòa A, từ ngày 28/12/2026 đến 23/06/2027. Sau khi gửi thành công, đơn **#11** xuất hiện ở trạng thái **Chờ duyệt**. Sinh viên có thể hủy đơn trong thời gian chờ duyệt.
+
+---
+
+## Duyệt đơn, phân giường và xác nhận nhận phòng
+
+- Vai trò: Quản trị viên
+- Mã nguồn: [Review.jsx](../../frontend/src/Review.jsx) và [residence_service.py](../../backend/services/residence_service.py)
+- Commit mã nguồn giao diện: [`47ca5aa`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/47ca5aad6e8b36f5a88d1630297b643d9542caed)
+- Commit minh chứng: [`14b3812`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/14b38129f621e36ef5124759e49a8805a4916381) (ảnh 09–12)
+
+### Mục đích sử dụng
+
+Đối chiếu đơn của sinh viên với kết quả phân giường và hợp đồng do hệ thống tạo khi quản trị viên duyệt đơn.
+
+### Minh chứng
+
+#### Danh sách đơn chờ duyệt của quản trị viên
+
+![Danh sách đơn chờ duyệt của quản trị viên](frontend/09-react-admin-registration-list.png)
+
+#### Đơn #11 đã duyệt và giường 2 được giữ chỗ
+
+![Đơn #11 đã duyệt và giường 2 được giữ chỗ](frontend/10-react-registration-approval.png)
+
+#### Hợp đồng #7 sau khi phân giường trong danh sách đơn
+
+![Hợp đồng #7 sau khi phân giường trong danh sách đơn](frontend/11-react-bed-assignment-contract.png)
+
+#### Hợp đồng #7 chuyển sang trạng thái đang lưu trú
+
+![Hợp đồng #7 chuyển sang trạng thái đang lưu trú](frontend/12-react-contract-check-in.png)
+
+### Kết quả kiểm tra
+
+| Bước | Kết quả trên React |
+|---|---|
+| Tiếp nhận | Đơn #11 xuất hiện trong danh sách chờ duyệt của quản trị viên |
+| Duyệt đơn | Đơn chuyển sang **Đã duyệt**. Hệ thống phân giường 2 tại phòng 102, tòa A |
+| Giữ chỗ | Hợp đồng #7 hiển thị **Đã giữ chỗ** với giá 500.000 đồng/tháng |
+| Xác nhận nhận phòng | Hợp đồng #7 chuyển sang **Đang lưu trú** |
+
+---
+
+## Lập và đối chiếu hóa đơn trên React
+
+- Vai trò: Quản trị viên và sinh viên
+- Mã nguồn: [Billing.jsx](../../frontend/src/Billing.jsx)
+- Commit mã nguồn: [`ce7830a`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ce7830abfc081b19c68d862afd3e2094dbd5286b)
+- Commit minh chứng: [`14b3812`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/14b38129f621e36ef5124759e49a8805a4916381) (ảnh 13–15)
+
+### Mục đích sử dụng
+
+Lập hóa đơn cho hợp đồng #7, kiểm tra cảnh báo trùng tháng và đối chiếu hóa đơn giữa hai tài khoản.
+
+### Minh chứng
+
+#### Hóa đơn tháng 12/2026 trên giao diện quản trị
+
+![Hóa đơn tháng 12/2026 trên giao diện quản trị](frontend/13-react-invoice-created.png)
+
+#### Cảnh báo khi chọn lại tháng đã lập hóa đơn
+
+![Cảnh báo khi chọn lại tháng đã lập hóa đơn](frontend/14-react-duplicate-invoice-validation.png)
+
+#### Sinh viên xem hóa đơn của hợp đồng #7
+
+![Sinh viên xem hóa đơn của hợp đồng #7](frontend/15-react-student-invoice.png)
+
+### Kết quả kiểm tra
+
+| Khoản thu tháng 12/2026 | Số tiền |
+|---|---:|
+| Tiền phòng | 500.000 đồng |
+| Tiền điện | 50.000 đồng |
+| Tiền nước | 50.000 đồng |
+| Phí khác | 10.000 đồng |
+| **Tổng cộng** | **610.000 đồng** |
+
+- Ảnh 13 và 15 hiển thị cùng mã hóa đơn, hợp đồng #7, hạn thanh toán 31/12/2026 và trạng thái **Chưa thanh toán**.
+- Khi quản trị viên chọn lại tháng 12/2026, giao diện cảnh báo hợp đồng đã có hóa đơn tháng này. Phần kiểm tra gửi lại yêu cầu thanh toán được theo dõi riêng.
+
+---
+
 ## Phạm vi kiểm thử và công việc tiếp theo
 
-- **React trên AWS** — Cần ghi lại luồng đăng nhập, gửi đơn, duyệt, phân giường, nhận phòng và lập hóa đơn trên cùng một hồ sơ. Đối chiếu dữ liệu với RDS và chụp tab Network để xác nhận địa chỉ API Gateway.
+- **React kết nối AWS** — Ảnh 00–05 ghi nhận kết nối và tra cứu phòng. Ảnh 06–15 ghi nhận luồng trên giao diện từ đơn #11 đến hợp đồng #7 và hóa đơn tháng 12/2026. Bộ ảnh không ghi riêng thao tác nhập thông tin đăng nhập hoặc phản hồi HTTP của từng thao tác ghi.
 - **Kiểm thử MySQL** — [Minh chứng trên nhánh kiểm thử](https://github.com/thongledai/Student-Dormitory-Management-System/tree/18456afca33ed89b3e9443c9a1be61acbe8d8602/evidence/week-03/testing) ghi nhận hai bài kiểm thử tích hợp tòa nhà và duyệt đồng thời đều đạt.
 - **Thanh toán giả lập** — Theo dõi riêng trên nhánh `feature/week-03-testing-payment`.
