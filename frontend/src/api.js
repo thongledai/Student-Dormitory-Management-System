@@ -1,4 +1,8 @@
-const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+// Chấp nhận cả ApiUrl của CloudFormation và URL đã có hậu tố /api.
+const apiUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api").replace(/\/+$/, "");
+const managementBase = /^https:\/\/[\w-]+\.execute-api\.[\w-]+\.amazonaws\.com\//i.test(apiUrl)
+  && !apiUrl.endsWith("/api") ? apiUrl + "/api" : apiUrl;
+const facilitiesBase = managementBase.replace(/\/api$/, "");
 const sessionKey = "sdms.access";
 export const token = () => sessionStorage.getItem(sessionKey);
 export function signOut(message = "") {
@@ -14,10 +18,33 @@ const messages = {
     "Mật khẩu cần có từ 12 đến 128 ký tự.",
   "Invalid email": "Email không hợp lệ.",
   "Invalid text": "Kiểm tra độ dài và nội dung các trường đã nhập.",
+  "Invalid stay dates": "Ngày kết thúc phải sau ngày bắt đầu.",
+  "Room unavailable": "Phòng đã ngừng nhận đăng ký.",
+  "Room policy mismatch": "Giới tính trong hồ sơ không phù hợp với phòng.",
+  "Room full": "Phòng đã hết chỗ. Vui lòng chọn phòng khác.",
+  "No available bed": "Phòng không còn giường trống.",
+  "Existing contract": "Bạn đã có hợp đồng lưu trú hoặc đã được giữ chỗ.",
+  "Already processed": "Đơn đã được xử lý. Hãy làm mới danh sách.",
+  "Invalid contract transition": "Trạng thái hợp đồng đã thay đổi. Hãy làm mới danh sách.",
+  "Check-in required": "Hãy xác nhận nhận phòng trước khi lập hóa đơn.",
+  "Invalid billing month": "Tháng hóa đơn phải nằm trong thời hạn hợp đồng.",
+  "Invalid due date": "Hạn thanh toán phải từ đầu tháng hóa đơn trở đi.",
+  "Invalid fee": "Chi phí phải là số nguyên không âm.",
+  "Total must be positive": "Tổng hóa đơn phải lớn hơn 0 đồng.",
+  "Fee conflicts with utility allocation": "Tiền điện hoặc nước khác mức phân bổ. Hãy để trống để dùng mức đã phân bổ.",
   "Invalid date": "Ngày không hợp lệ.",
 };
-export async function request(path, method = "GET", body) {
-  const login = path === "auth/login";
+export function request(path, method = "GET", body) {
+  return send(managementBase, path, method, body);
+}
+
+export function facilitiesRequest(path, method = "GET", body) {
+  return send(facilitiesBase, path, method, body);
+}
+
+async function send(base, path, method, body) {
+  path = path.replace(/^\/+/, "");
+  const login = base === managementBase && path === "auth/login";
   const jwt = login ? null : token();
   if (!login && !jwt) throw Error("Vui lòng đăng nhập lại.");
   const headers = { Accept: "application/json" };
@@ -39,7 +66,7 @@ export async function request(path, method = "GET", body) {
     if (e.name === "AbortError")
       throw Error("Máy chủ phản hồi chậm. Kiểm tra dữ liệu trước khi gửi lại.");
     throw Error(
-      "Không nhận được phản hồi từ API. Kiểm tra máy chủ Python và cấu hình Vite.",
+      "Không nhận được phản hồi từ API. Kiểm tra kết nối và cấu hình địa chỉ Backend.",
     );
   } finally {
     clearTimeout(timer);
@@ -54,6 +81,10 @@ export async function request(path, method = "GET", body) {
   if (!res.ok)
     throw Error(
       messages[data.error] ||
+        (path === "invoices" && res.status === 409 &&
+          "Xung đột hóa đơn. Hãy tải lại và kiểm tra tháng đã lập.") ||
+        (path.startsWith("registrations") && res.status === 409 &&
+          "Thông tin đã thay đổi. Hãy kiểm tra đơn và tình trạng phòng.") ||
         {
           400: "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
           403: "Bạn không có quyền thực hiện thao tác này.",
@@ -92,12 +123,15 @@ export function person(row) {
           : "Chưa nhận phòng",
   };
 }
-export async function listPeople(resource) {
+export async function listRows(resource) {
   const rows = [];
   // The API caps each page at 100. Search and filters cover every page.
   for (;;) {
     const part = await request(resource + "?limit=100&offset=" + rows.length);
-    rows.push(...part.map(person));
+    rows.push(...part);
     if (part.length < 100) return rows;
   }
+}
+export async function listPeople(resource) {
+  return (await listRows(resource)).map(person);
 }

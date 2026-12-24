@@ -1,0 +1,26 @@
+.billing {
+  margin-top: 18px;
+}
+.bill-form {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 14px;
+}
+.bill .row {
+  flex-wrap: wrap;
+}
+.bill dl {
+  margin-top: 14px;
+}
+.bill dl div {
+  padding: 6px 0;
+  font-size: 13px;
+}
+.bill dl div:last-child {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 12px;
+  color: var(--green);
+  font-weight: 700;
+  font-size: 16px;
+}
