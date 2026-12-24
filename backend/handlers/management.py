@@ -16,10 +16,11 @@ from backend.services import account_service as accounts
 from backend.services import portal
 from backend.services import residence_service as residence
 from backend.services.invoice_service import invoice
+from backend.services.payment_service import pay_invoice
 from backend.services.security import ApiError, require
 
 ROUTE = re.compile(
-    r"(users|students|registrations|contracts|invoices)(?:/([1-9][0-9]{0,19}))?"
+    r"(users|students|registrations|contracts|invoices|payments)(?:/([1-9][0-9]{0,19}))?"
 )
 
 
@@ -83,6 +84,11 @@ def dispatch(db, event):
             db.read(resource, identifier, owner, int(limit), int(offset))
         )
 
+    if resource == "payments":
+        require(method == "POST" and not identifier, "Method not allowed", 405)
+        headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+        return pay_invoice(db, actor, body(event), headers.get("idempotency-key"))
+
     require(
         (method == "PATCH" and identifier) or (method == "POST" and not identifier),
         "Method not allowed",
@@ -129,8 +135,21 @@ def lambda_handler(event, context):
     try:
         if (event.get("httpMethod"), (event.get("pathParameters") or {}).get("proxy")) != ("POST", "auth/login"):
             access.authorization(event)
-        with transaction() as db:
-            return response(*dispatch(db, event))
+        is_payment = (
+            event.get("httpMethod") == "POST"
+            and (event.get("pathParameters") or {}).get("proxy") == "payments"
+        )
+        attempts = 3 if is_payment else 1
+        for attempt in range(attempts):
+            try:
+                with transaction() as db:
+                    return response(*dispatch(db, event))
+            except OperationalError as exc:
+                # InnoDB may deadlock on concurrent inserts into a unique
+                # index. Retry the entire payment transaction, never just
+                # the INSERT. The idempotency key makes this safe.
+                if exc.args[0] != 1213 or attempt == attempts - 1:
+                    raise
     except ApiError as exc:
         return response(exc.status, {"error": str(exc)})
     except IntegrityError:

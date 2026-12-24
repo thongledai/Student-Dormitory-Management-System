@@ -4,6 +4,11 @@ from contextlib import contextmanager
 
 from backend.config.database import get_connection
 
+PAYMENT_FIELDS = (
+    "t.id,t.invoice_id,t.transaction_code,t.amount,t.method,"
+    "t.status,t.paid_at,t.created_at"
+)
+
 SOURCES = {
     "users": (
         "users t JOIN roles r ON r.id=t.role_id",
@@ -32,6 +37,12 @@ SOURCES = {
     "invoices": (
         "invoices t JOIN contracts c ON c.id=t.contract_id JOIN students s ON s.id=c.student_id",
         "t.*",
+        "s.user_id",
+    ),
+    "payments": (
+        """payments t JOIN invoices i ON i.id=t.invoice_id
+           JOIN contracts c ON c.id=i.contract_id JOIN students s ON s.id=c.student_id""",
+        PAYMENT_FIELDS,
         "s.user_id",
     ),
 }
@@ -81,6 +92,13 @@ class Repository:
             sql + " ORDER BY t.id DESC LIMIT %s OFFSET %s", [*args, limit, offset]
         )
         return self.cursor.fetchall()
+
+    def payment_for_key(self, key):
+        return self.one(
+            f"""SELECT {PAYMENT_FIELDS},t.idempotency_key FROM payments t
+                WHERE t.idempotency_key=%s FOR UPDATE""",
+            key,
+        )
 
     def lock(self, table, identifier):
         return self.one(f"SELECT * FROM {table} WHERE id=%s FOR UPDATE", identifier)

@@ -108,7 +108,7 @@ Resources:
 
       Cors:
         AllowOrigin: !Sub "'${CorsOrigin}'"
-        AllowHeaders: "'Authorization,Content-Type'"
+        AllowHeaders: "'Authorization,Content-Type,Idempotency-Key'"
         AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
       GatewayResponses:
         DEFAULT_4XX:
