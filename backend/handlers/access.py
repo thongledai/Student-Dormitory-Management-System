@@ -67,7 +67,7 @@ def endpoint(handler):
         headers.update({
             "Cache-Control": "no-store",
             "Access-Control-Allow-Origin": os.getenv("CORS_ORIGIN", "http://localhost:5173"),
-            "Access-Control-Allow-Headers": "Authorization,Content-Type",
+            "Access-Control-Allow-Headers": "Authorization,Content-Type,Idempotency-Key",
             "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
         })
         if result["statusCode"] == 401:
