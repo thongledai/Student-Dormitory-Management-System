@@ -25,6 +25,7 @@ import {
   House,
   BedDouble,
   FileText,
+  ClipboardCheck,
   CalendarDays,
 } from "lucide-react";
 import "@fontsource-variable/inter";
@@ -32,6 +33,7 @@ import "./style.css";
 import { roles } from "./data";
 import Campus from "./Campus";
 import Dashboard from "./Dashboard";
+import Review from "./Review";
 import Residence from "./Residence";
 import { Brand, Avatar } from "./shared";
 
@@ -42,6 +44,7 @@ const pages = {
   home: ["Trang chủ", House],
   rooms: ["Tra cứu phòng", BedDouble],
   registrations: ["Đơn đăng ký", FileText],
+  review: ["Duyệt lưu trú", ClipboardCheck],
   profile: ["Thông tin cá nhân", UserRound],
 };
 function Login({ start, busy, error }) {
@@ -551,7 +554,7 @@ function Workspace({ account, setAccount }) {
           page === "accounts" ? "users" : "students",
         );
         if (current) setPeople(rows);
-      } else if (page !== "rooms" && page !== "registrations") {
+      } else if (!["rooms", "registrations", "review"].includes(page)) {
         const row = await request("auth/me");
         const student =
           row.role === "STUDENT"
@@ -628,7 +631,7 @@ function Workspace({ account, setAccount }) {
         <nav>
           <b>MENU CHÍNH</b>
           {(admin
-            ? ["dashboard", "accounts", "students"]
+            ? ["dashboard", "accounts", "students", "review"]
             : staff
               ? ["dashboard", "students"]
               : ["home", "rooms", "registrations"]
@@ -721,6 +724,7 @@ function Workspace({ account, setAccount }) {
                 account.role === "STUDENT" && (
                   <Residence key={page} page={page} go={go} />
                 )}
+              {page === "review" && admin && <Review />}
               {page === "profile" && (
                 <>
                   <div className="heading">

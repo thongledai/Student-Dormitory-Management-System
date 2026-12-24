@@ -25,6 +25,7 @@ const messages = {
   "No available bed": "Phòng không còn giường trống.",
   "Existing contract": "Bạn đã có hợp đồng lưu trú hoặc đã được giữ chỗ.",
   "Already processed": "Đơn đã được xử lý. Hãy làm mới danh sách.",
+  "Invalid contract transition": "Trạng thái hợp đồng đã thay đổi. Hãy làm mới danh sách.",
   "Invalid date": "Ngày không hợp lệ.",
 };
 export function request(path, method = "GET", body) {
@@ -114,12 +115,15 @@ export function person(row) {
           : "Chưa nhận phòng",
   };
 }
-export async function listPeople(resource) {
+export async function listRows(resource) {
   const rows = [];
   // The API caps each page at 100. Search and filters cover every page.
   for (;;) {
     const part = await request(resource + "?limit=100&offset=" + rows.length);
-    rows.push(...part.map(person));
+    rows.push(...part);
     if (part.length < 100) return rows;
   }
+}
+export async function listPeople(resource) {
+  return (await listRows(resource)).map(person);
 }

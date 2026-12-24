@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RefreshCw, X } from "lucide-react";
-import { request } from "./api";
+import { listRows, request } from "./api";
 import Rooms, { prices, useFacilities } from "./Rooms";
 import "./residence.css";
 
@@ -12,15 +12,6 @@ const statuses = {
 };
 const roomName = (r) => r.building_name + " · Phòng " + r.room_number;
 const date = (value) => value.slice(0, 10).split("-").reverse().join("/");
-
-async function historyRows() {
-  const rows = [];
-  for (;;) {
-    const part = await request("registrations?limit=100&offset=" + rows.length);
-    rows.push(...part);
-    if (part.length < 100) return rows.sort((a, b) => b.id - a.id);
-  }
-}
 
 function RegistrationForm({ room, student, close, view }) {
   const dialog = useRef(null);
@@ -234,7 +225,7 @@ export default function Residence({ page, go }) {
   useEffect(() => {
     let current = true;
     Promise.all([
-      historyRows(),
+      listRows("registrations"),
       page === "rooms" ? request("students?limit=1") : [],
     ])
       .then(([rows, [student]]) => {

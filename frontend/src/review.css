@@ -1,0 +1,15 @@
+.review .row {
+  flex-wrap: wrap;
+}
+.review h2 {
+  flex: 1 1 200px;
+}
+.review .stay-room svg {
+  color: var(--green);
+}
+.review .cancel-stay {
+  padding: 10px;
+}
+.residence .primary.deny {
+  background: #a23a34;
+}
