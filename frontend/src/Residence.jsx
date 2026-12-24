@@ -1,3 +1,4 @@
+import Billing from "./Billing";
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RefreshCw, X } from "lucide-react";
 import { listRows, request } from "./api";
@@ -138,7 +139,7 @@ function RegistrationForm({ room, student, close, view }) {
   );
 }
 
-function History({ rows, rooms, reload, go }) {
+function History({ rows, rooms, contracts, reload, go }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const byId = new Map(rooms.map((r) => [String(r.id), r]));
@@ -180,6 +181,7 @@ function History({ rows, rooms, reload, go }) {
         </section>
       )}
       {rows.map((r) => {
+        const contract = contracts.get(String(r.id));
         const room = byId.get(String(r.room_id));
         return (
           <section key={r.id}>
@@ -199,6 +201,14 @@ function History({ rows, rooms, reload, go }) {
             {r.note && <p>Ghi chú · {r.note}</p>}
             {r.status === "REJECTED" && r.rejection_reason && (
               <p>Lý do từ chối · {r.rejection_reason}</p>
+            )}
+            {contract && (
+              <>
+                <p>
+                  Hợp đồng #{contract.id} · {contract.contract_code}
+                </p>
+                <Billing contract={contract} />
+              </>
             )}
             {r.status === "PENDING" && (
               <button
@@ -226,10 +236,14 @@ export default function Residence({ page, go }) {
     let current = true;
     Promise.all([
       listRows("registrations"),
+      page === "registrations" ? listRows("contracts") : [],
       page === "rooms" ? request("students?limit=1") : [],
     ])
-      .then(([rows, [student]]) => {
-        if (current) setData({ rows, student });
+      .then(([rows, stays, [student]]) => {
+        const contracts = new Map(
+          stays.map((c) => [String(c.registration_id), c]),
+        );
+        if (current) setData({ rows, student, contracts });
       })
       .catch((e) => {
         if (current) setError(e.message);
@@ -272,6 +286,7 @@ export default function Residence({ page, go }) {
       ) : (
         <History
           rows={data.rows}
+          contracts={data.contracts}
           rooms={rooms.rows || []}
           reload={reload}
           go={go}

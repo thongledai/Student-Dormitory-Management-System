@@ -26,6 +26,12 @@ const messages = {
   "Existing contract": "Bạn đã có hợp đồng lưu trú hoặc đã được giữ chỗ.",
   "Already processed": "Đơn đã được xử lý. Hãy làm mới danh sách.",
   "Invalid contract transition": "Trạng thái hợp đồng đã thay đổi. Hãy làm mới danh sách.",
+  "Check-in required": "Hãy xác nhận nhận phòng trước khi lập hóa đơn.",
+  "Invalid billing month": "Tháng hóa đơn phải nằm trong thời hạn hợp đồng.",
+  "Invalid due date": "Hạn thanh toán phải từ đầu tháng hóa đơn trở đi.",
+  "Invalid fee": "Chi phí phải là số nguyên không âm.",
+  "Total must be positive": "Tổng hóa đơn phải lớn hơn 0 đồng.",
+  "Fee conflicts with utility allocation": "Tiền điện hoặc nước khác mức phân bổ. Hãy để trống để dùng mức đã phân bổ.",
   "Invalid date": "Ngày không hợp lệ.",
 };
 export function request(path, method = "GET", body) {
@@ -75,6 +81,8 @@ async function send(base, path, method, body) {
   if (!res.ok)
     throw Error(
       messages[data.error] ||
+        (path === "invoices" && res.status === 409 &&
+          "Xung đột hóa đơn. Hãy tải lại và kiểm tra tháng đã lập.") ||
         (path.startsWith("registrations") && res.status === 409 &&
           "Thông tin đã thay đổi. Hãy kiểm tra đơn và tình trạng phòng.") ||
         {

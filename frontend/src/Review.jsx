@@ -1,3 +1,4 @@
+import Billing from "./Billing";
 import React, { useState, useEffect, useRef } from "react";
 import { BedDouble, RefreshCw, Search, X } from "lucide-react";
 import { facilitiesRequest, listRows, request } from "./api";
@@ -308,6 +309,9 @@ export default function Review() {
                     <p>Tiền phòng · {prices.format(c.monthly_price)} / tháng</p>
                   </div>
                   {c.status === "RESERVED" && button("checkin")}
+                  {["ACTIVE", "COMPLETED"].includes(c.status) && (
+                    <Billing contract={c} canCreate />
+                  )}
                 </>
               )}
             </section>
