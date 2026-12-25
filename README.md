@@ -2,7 +2,7 @@
 
 Đồ án cuối kỳ môn **Điện toán đám mây** về quản lý ký túc xá sinh viên trên AWS Learner Lab. Hệ thống sử dụng dữ liệu giả lập để mô phỏng quy trình từ đăng ký chỗ ở, duyệt đơn và nhận phòng đến lập hóa đơn.
 
-[Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 1](docs/reports/week-01.md) · [Báo cáo tuần 2](docs/reports/week-02.md)
+[Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 1](docs/reports/week-01.md) · [Báo cáo tuần 2](docs/reports/week-02.md) · [Báo cáo tuần 3](docs/reports/week-03.md)
 
 | Sinh viên thực hiện | MSSV     |
 | ------------------- | -------- |
@@ -18,9 +18,9 @@
 | [API cơ sở vật chất](docs/architecture/facilities-api.md) | Quản lý tòa nhà, loại phòng, phòng, giường, đơn giá, chỉ số điện nước, phân bổ chi phí và yêu cầu bảo trì. |
 | [Hạ tầng AWS](infra/README.md)                            | Mẫu AWS SAM khai báo API Gateway và 7 hàm Lambda. RDS MySQL nằm trong mạng riêng của VPC.                  |
 
-**Kết quả tuần 2.** Ngày 17/12/2026, nhóm [triển khai hai hàm Lambda](evidence/week-02/aws/sam/12-sam-deploy-success.png), [xác nhận kết nối RDS](evidence/week-02/aws/sam/14-sam-health-check.png) và [truy vấn thành công danh sách, chi tiết tòa nhà qua API Gateway](evidence/week-02/aws/sam/15-sam-building-api-test.png). Nhóm đã [kiểm thử nghiệp vụ cư trú và hóa đơn trên máy cục bộ](evidence/week-02/README.md#kiểm-thử-backend-trên-môi-trường-local). Việc triển khai đầy đủ 7 hàm và kiểm thử từ giao diện đến RDS trên AWS còn cần xác minh.
+**Kết quả tuần 2.** Ngày 17/12/2026, nhóm [triển khai hai hàm Lambda](evidence/week-02/aws/sam/12-sam-deploy-success.png), [xác nhận kết nối RDS](evidence/week-02/aws/sam/14-sam-health-check.png) và [truy vấn thành công danh sách, chi tiết tòa nhà qua API Gateway](evidence/week-02/aws/sam/15-sam-building-api-test.png). Nhóm đã [kiểm thử nghiệp vụ cư trú và hóa đơn trên máy cục bộ](evidence/week-02/README.md#kiểm-thử-backend-trên-môi-trường-local).
 
-Theo [lộ trình](docs/plans/roadmap.md), nhóm sẽ bổ sung thanh toán giả lập, lưu ảnh bảo trì trên S3, gửi thông báo qua SNS và kiểm tra giám sát bằng CloudWatch.
+**Kết quả tuần 3.** Nhóm đã triển khai 7 hàm Lambda, kiểm tra CloudWatch Logs và [đối chiếu hóa đơn trên React kết nối với AWS](evidence/week-03/README.md). [API thanh toán giả lập](docs/architecture/payment-api.md) đạt 9/9 bài kiểm thử trên MySQL cục bộ. Nhóm đã cập nhật stack và còn cần xác minh giao dịch qua API Gateway. Xem [báo cáo tuần 3](docs/reports/week-03.md) và [lộ trình](docs/plans/roadmap.md).
 
 ## Kiến trúc
 
@@ -145,4 +145,4 @@ Chỉ bật các biến cần thiết trong một cửa sổ PowerShell riêng r
 | [scripts/](scripts/)   | Công cụ kiểm tra tài khoản RDS và API tòa nhà                                           |
 | [tests/](tests/)       | Kiểm thử đơn vị và tích hợp                                                             |
 | [docs/](docs/)         | Kiến trúc, kế hoạch, báo cáo và nhật ký công việc                                       |
-| [evidence/](evidence/) | [Minh chứng tuần 1](evidence/week-01/README.md) và [tuần 2](evidence/week-02/README.md) |
+| [evidence/](evidence/) | [Minh chứng tuần 1](evidence/week-01/README.md), [tuần 2](evidence/week-02/README.md) và [tuần 3](evidence/week-03/README.md) |

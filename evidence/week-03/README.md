@@ -1,5 +1,7 @@
 # Minh chứng thực hiện tuần 3
 
+[Báo cáo tuần 3](../../docs/reports/week-03.md) · 60 ảnh minh chứng từ ngày 21/12 đến 25/12/2026.
+
 ## Công việc và kết quả chính
 
 - **Build và triển khai AWS** — Build AWS SAM bằng Docker thành công với Python 3.13 (`x86_64`). Template vượt qua `sam validate --lint`. Stack `sdms-dev` tại `us-east-1` đạt trạng thái `UPDATE_COMPLETE` và quản lý 7 hàm Lambda. [SAM template](../../infra/template.yaml)
@@ -59,3 +61,21 @@
 | Sinh viên xem hóa đơn của hợp đồng #7 | [`frontend/15-react-student-invoice.png`](frontend/15-react-student-invoice.png) |
 | Màn hình đăng nhập của sinh viên | [`frontend/16-react-student-login.png`](frontend/16-react-student-login.png) |
 | Đăng nhập thành công qua backend AWS | [`frontend/17-react-login-aws-success.png`](frontend/17-react-login-aws-success.png) |
+
+## Kiểm thử tích hợp MySQL
+
+| Nội dung | Minh chứng |
+| --- | --- |
+| Chuẩn bị tài khoản thử nghiệm | [Kết nối cục bộ](testing/01-mysql-local-connection.png), [quyền đã cấp](testing/02-mysql-testing-user-grants.png), [kiểm tra quyền](testing/03-mysql-testing-permission-check.png) |
+| Hai đơn cùng được xét duyệt khi phòng chỉ còn một chỗ | [Kết quả duyệt đồng thời](testing/04-concurrent-approval-passed.png) |
+| Kiểm thử API tòa nhà | [Cơ sở dữ liệu thử nghiệm](testing/05-mysql-test-database.png), [cấu trúc bảng](testing/06-mysql-test-schema.png), [kết quả tích hợp](testing/07-building-integration-passed.png) |
+
+## Thanh toán giả lập
+
+| Nội dung | Minh chứng |
+| --- | --- |
+| Kiểm tra dữ liệu cục bộ | [Hóa đơn](payment/01-payment-invoice-schema.png), [giao dịch](payment/02-payment-schema.png), [dữ liệu mẫu](payment/03-payment-seed-data.png), [chỉ mục duy nhất](payment/04-payment-unique-indexes.png) |
+| Kiểm thử thanh toán | [SQLite – 6 đạt, 3 bỏ qua](payment/05-payment-pytest.png), [MySQL – 9 đạt](payment/06-payment-mysql-concurrency.png) |
+| Kiểm thử hồi quy toàn dự án | [89 đạt, 9 bỏ qua](payment/07-payment-regression-test.png) |
+| Đối chiếu cấu trúc trên Amazon RDS | [Bảng invoices](payment/08-aws-rds-invoice-schema.png), [bảng payments](payment/09-aws-rds-payment-schema.png), [chỉ mục chống trùng](payment/10-aws-rds-payment-indexes.png) |
+| Cập nhật stack trên AWS | [Đóng gói](payment/11-payment-sam-build.png), [kiểm tra mẫu SAM](payment/12-payment-sam-validate.png), [triển khai thành công](payment/13-payment-sam-deploy.png) |
