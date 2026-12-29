@@ -1,0 +1,132 @@
+.ops .tabs {
+  margin: 0 0 22px;
+  max-width: 660px;
+  flex-wrap: wrap;
+}
+.ops .tabs button {
+  min-width: max-content;
+  padding: 0 12px;
+}
+.ops-tools {
+  margin: 0 0 16px;
+  gap: 14px;
+}
+.ops-tools .field {
+  flex: 1 1 230px;
+  min-width: 0;
+  max-width: 440px;
+}
+.ops-tools .link {
+  margin-left: auto;
+}
+.ops-tools select {
+  max-width: 100%;
+}
+.ops .ops-name {
+  max-width: 280px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ops .remove:hover {
+  color: #b3382f;
+  background: #ffefec;
+}
+.ops-dialog {
+  width: min(560px, 94vw);
+}
+.ops-dialog fieldset {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: none;
+}
+.ops-dialog .ops-actions,
+.ops-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 20px;
+}
+.ops-dialog .ops-actions .primary {
+  margin: 0;
+  width: auto;
+}
+.ops-dialog .danger,
+.ops-dialog .danger:hover {
+  background: #a23a34;
+}
+.ops-dialog label,
+.ops-dialog input,
+.ops-dialog select,
+.ops-dialog textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.ops-dialog label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ops-dialog textarea {
+  color: inherit;
+  border-radius: 9px;
+  border: 1px solid #dce5e3;
+  resize: vertical;
+  font: inherit;
+  font-weight: 430;
+  padding: 12px;
+}
+.ops-dialog :is(input, select):disabled {
+  background: #f5f8f8;
+  color: #53636a;
+}
+.ops-facts {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.ops-facts > div {
+  padding: 10px 0;
+}
+.ops-facts dt {
+  flex-shrink: 0;
+}
+.ops-facts dd {
+  white-space: pre-wrap;
+}
+.ops-summary {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.ops-summary div {
+  flex: 1 1 125px;
+  display: grid;
+  gap: 8px;
+}
+.ops-summary b {
+  font-size: 22px;
+  color: var(--green);
+}
+.ops-summary span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ops-banner {
+  margin-bottom: 16px;
+}
+.ops-banner .link {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .ops-tools .link {
+    margin-left: 0;
+  }
+  .ops .tabs button {
+    flex-basis: 45%;
+  }
+  .ops-facts dt {
+    max-width: 45%;
+  }
+}

@@ -1,5 +1,6 @@
 """Loopback-only development adapter. Run python -m backend.local_server."""
 import os
+import re
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlsplit
@@ -8,8 +9,39 @@ import pymysql
 
 from backend.repositories.management_repository import transaction
 from backend.services.portal import overview
-from backend.handlers import health, management
+from backend.handlers import building, facilities, health, management
 from backend.services.security import secret
+
+
+def dispatch_local(path, event):
+    """Match the explicit SAM routes and pass API Gateway parameters to Lambda."""
+    method = event["httpMethod"]
+    if path == "/health" and method in ("GET", "OPTIONS"):
+        return health.lambda_handler(event, None)
+    if path.startswith("/api/"):
+        event["pathParameters"] = {"proxy": path[5:]}
+        return management.lambda_handler(event, None)
+    params = {}
+    if path == "/rooms/summary":
+        if method not in ("GET", "OPTIONS"):
+            return None
+        route = path
+    elif match := re.fullmatch(r"/utility-readings/([0-9]+)/allocations", path):
+        if method not in ("GET", "PUT", "OPTIONS"):
+            return None
+        route = "/utility-readings/{id}/allocations"
+        params["id"] = match[1]
+    else:
+        match = re.fullmatch(r"(/[-a-z]+)(?:/([0-9]+))?", path)
+        if not match or (match[1] != "/buildings" and match[1] not in facilities.RESOURCES):
+            return None
+        route = match[1]
+        if match[2]:
+            route += "/{id}"
+            params["id"] = match[2]
+    event.update(resource=route, pathParameters=params)
+    handler = building if route.startswith("/buildings") else facilities
+    return handler.lambda_handler(event, None)
 
 
 class LocalAPI(BaseHTTPRequestHandler):
@@ -27,18 +59,14 @@ class LocalAPI(BaseHTTPRequestHandler):
                 return self.send_error(413)
             event = {
                 "httpMethod": self.command,
-                "pathParameters": {"proxy": url.path.removeprefix("/api/")},
                 "headers": dict(self.headers.items()),
                 "queryStringParameters": dict(parse_qsl(url.query, max_num_fields=50)),
                 "body": self.rfile.read(size).decode("utf-8"),
             }
         except ValueError:
             return self.send_error(400)
-        if url.path == "/health" and self.command == "GET":
-            result = health.lambda_handler(event, None)
-        elif url.path.startswith("/api/"):
-            result = management.lambda_handler(event, None)
-        else:
+        result = dispatch_local(url.path, event)
+        if result is None:
             return self.send_error(404)
         payload = result["body"].encode()
         self.send_response(result["statusCode"])
@@ -48,7 +76,7 @@ class LocalAPI(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-    do_GET = do_POST = do_PATCH = do_OPTIONS = handle_api
+    do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = handle_api
 
 
 if __name__ == "__main__":

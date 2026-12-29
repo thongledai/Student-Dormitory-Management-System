@@ -1,6 +1,7 @@
+import { Dialog, DialogLoader, Facts, choices, roomLabel } from "./Operations";
 import Billing from "./Billing";
-import React, { useState, useEffect, useRef } from "react";
-import { BedDouble, RefreshCw, Search, X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { BedDouble, RefreshCw, Search } from "lucide-react";
 import { facilitiesRequest, listRows, request } from "./api";
 import { prices } from "./Rooms";
 import "./review.css";
@@ -32,7 +33,7 @@ async function loadReviews() {
     buildings = index(rooms),
     assigned = index(contracts, "registration_id"),
     slots = index(beds);
-  return rows.map((r) => {
+  const reviews = rows.map((r) => {
     const student = people.get(String(r.student_id)),
       room = buildings.get(String(r.room_id)),
       contract = assigned.get(String(r.id));
@@ -51,124 +52,246 @@ async function loadReviews() {
         : "Mã giường #" + contract?.bed_id,
     };
   });
+  return { rows: reviews, students, rooms };
 }
 
 const actions = {
   approve: "Duyệt và phân giường",
   reject: "Từ chối đơn",
+  withdraw: "Hủy đơn",
+  recover: "Tạo hợp đồng",
   checkin: "Xác nhận nhận phòng",
+  cancel: "Hủy giữ chỗ",
+  checkout: "Xác nhận trả phòng",
 };
+const transitions = {
+  checkin: "ACTIVE",
+  cancel: "CANCELLED",
+  checkout: "COMPLETED",
+};
+const isDestructive = (action) =>
+  ["cancel", "withdraw", "reject", "checkout"].includes(action);
+
 function Confirm({ row, action, close, done }) {
-  const ref = useRef(null);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  useEffect(() => {
-    const el = ref.current;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  async function submit(event) {
-    event.preventDefault();
-    if (busy) return;
-    const reason = event.currentTarget.elements.reason?.value.trim();
-    if (action === "reject" && !reason)
-      return setError("Vui lòng nhập lý do từ chối.");
-    setBusy(true);
-    try {
-      if (action === "checkin")
-        await request("contracts/" + row.contract.id, "PATCH", {
-          status: "ACTIVE",
-        });
-      else
-        await request(
-          "registrations/" + row.id,
-          "PATCH",
-          action === "approve"
-            ? { status: "APPROVED" }
-            : { status: "REJECTED", rejection_reason: reason },
-        );
-      done();
-    } catch (e) {
-      setError(e.message);
-      setBusy(false);
+  async function save(form) {
+    if (action === "recover")
+      await request("contracts", "POST", { registration_id: row.id });
+    else if (transitions[action])
+      await request("contracts/" + row.contract.id, "PATCH", {
+        status: transitions[action],
+      });
+    else {
+      const data = {
+        status: {
+          approve: "APPROVED",
+          reject: "REJECTED",
+          withdraw: "CANCELLED",
+        }[action],
+      };
+      if (action === "reject") {
+        data.rejection_reason = form.get("reason").trim();
+        if (!data.rejection_reason) throw Error("Vui lòng nhập lý do từ chối.");
+      }
+      await request("registrations/" + row.id, "PATCH", data);
     }
+    done();
   }
   return (
-    <dialog
-      className="bed-dialog residence"
-      ref={ref}
-      aria-labelledby="review-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
+    <Dialog
+      title={actions[action]}
+      submit="Xác nhận"
+      danger={isDestructive(action)}
+      {...{ close, save }}
     >
-      <section>
-        <div className="row spread">
-          <h2 id="review-title">{actions[action]}</h2>
-          <button
-            className="icon"
-            aria-label="Đóng"
-            disabled={busy}
-            onClick={close}
-          >
-            <X />
-          </button>
-        </div>
+      <p>
+        Đơn #{row.id} · {row.studentName}
+      </p>
+      <div className="stay-room">
+        <b>
+          {row.location} {row.contract && " · " + row.bedName}
+        </b>
         <p>
-          Đơn #{row.id} · {row.studentName}
+          {date(row.requested_start)} – {date(row.requested_end)}
         </p>
-        <div className="stay-room">
-          <b>{row.location}</b>
-          <p>
-            {date(row.requested_start)} – {date(row.requested_end)}
-          </p>
-        </div>
-        <form onSubmit={submit}>
-          {action === "approve" && (
-            <p>
-              Hệ thống sẽ chọn giường trống và tạo hợp đồng giữ chỗ khi duyệt
-              đơn.
-            </p>
+      </div>
+      {["approve", "recover"].includes(action) && (
+        <p>Hệ thống sẽ chọn giường trống và tạo hợp đồng giữ chỗ.</p>
+      )}
+      {action === "checkin" && (
+        <p>
+          Chỉ xác nhận khi sinh viên đã nhận phòng. Hệ thống sẽ ghi nhận thời
+          điểm hiện tại.
+        </p>
+      )}
+      {action === "checkout" && (
+        <p>
+          Thao tác này kết thúc hợp đồng, ghi thời điểm trả phòng và giải phóng
+          giường.
+        </p>
+      )}
+      {action === "cancel" && (
+        <p>Hợp đồng giữ chỗ sẽ bị hủy và giường được trả lại cho phòng.</p>
+      )}
+      {action === "withdraw" && (
+        <p>Đơn này sẽ bị hủy và không thể duyệt lại.</p>
+      )}
+      {action === "reject" && (
+        <label>
+          Lý do từ chối
+          <textarea name="reason" required maxLength={500} rows={3} />
+        </label>
+      )}
+    </Dialog>
+  );
+}
+
+function NewRegistration({ data, close, done }) {
+  const [id, select] = useState("");
+  const pending = new Set(
+    data.rows.filter((r) => r.status === "PENDING").map((r) => r.student_id),
+  );
+  const available = data.students.filter(
+    (s) => !s.contract_status && !pending.has(s.id),
+  );
+  const student = available.find((s) => s.id === id);
+  const rooms = data.rooms.filter(
+    (r) =>
+      r.available_for_registration > 0 &&
+      ["ANY", student?.gender].includes(r.gender_policy),
+  );
+  async function save(form) {
+    const { room, requested_start, requested_end, note } =
+      Object.fromEntries(form);
+    if (requested_end <= requested_start)
+      throw Error("Ngày kết thúc phải sau ngày bắt đầu.");
+    const body = {
+      student_id: id,
+      room_id: Number(room),
+      requested_start,
+      requested_end,
+    };
+    if (note.trim()) body.note = note.trim();
+    const row = await request("registrations", "POST", body);
+    done(row.id);
+  }
+  return (
+    <Dialog
+      title="Đăng ký hộ sinh viên"
+      close={close}
+      save={save}
+      submit="Gửi đơn"
+      disabled={!student || !rooms.length}
+    >
+      <label>
+        Sinh viên
+        <select
+          required
+          value={id}
+          onChange={(e) => select(Number(e.target.value) || "")}
+        >
+          <option value="">Chọn sinh viên</option>
+          {choices(available, (s) => s.student_code + " · " + s.full_name)}
+        </select>
+      </label>
+      {!available.length && (
+        <p>Không còn sinh viên chưa có đơn chờ duyệt hoặc hợp đồng lưu trú.</p>
+      )}
+      <label>
+        Phòng
+        <select
+          key={id}
+          name="room"
+          required
+          disabled={!student}
+          defaultValue=""
+        >
+          <option value="">Chọn phòng</option>
+          {choices(
+            rooms,
+            (r) =>
+              roomLabel(r) + " · " + prices.format(r.monthly_price) + "/tháng",
           )}
-          {action === "checkin" && (
-            <p>
-              {row.bedName} · Chỉ xác nhận khi sinh viên đã nhận phòng. Hệ thống
-              sẽ ghi nhận thời điểm hiện tại.
-            </p>
+        </select>
+      </label>
+      {student && !rooms.length && <p role="alert">Không còn phòng phù hợp.</p>}
+      <div className="stay-dates">
+        <label>
+          Ngày bắt đầu
+          <input type="date" required name="requested_start" />
+        </label>
+        <label>
+          Ngày kết thúc
+          <input type="date" required name="requested_end" />
+        </label>
+      </div>
+      <label>
+        Ghi chú
+        <textarea rows={3} name="note" maxLength={2000} />
+      </label>
+    </Dialog>
+  );
+}
+
+function ReviewDetails({ row, close }) {
+  const load = () =>
+    Promise.all([
+      request("registrations/" + row.id),
+      row.contract ? request("contracts/" + row.contract.id) : null,
+    ]);
+  return (
+    <DialogLoader load={load} close={close}>
+      {([r, c]) => (
+        <Dialog title={"Đơn đăng ký #" + r.id} close={close}>
+          <Facts
+            items={[
+              ["Sinh viên", row.studentName],
+              ["Phòng", row.location],
+              [
+                "Thời gian",
+                date(r.requested_start) + " – " + date(r.requested_end),
+              ],
+              ["Trạng thái", decisions[r.status]],
+              ["Ghi chú", r.note],
+              ["Lý do từ chối", r.rejection_reason],
+              ["Ngày xét", r.reviewed_at && date(r.reviewed_at)],
+            ]}
+          />
+          {c && (
+            <>
+              <h2>Hợp đồng #{c.id}</h2>
+              <Facts
+                items={[
+                  ["Mã hợp đồng", c.contract_code],
+                  ["Trạng thái", stays[c.status]],
+                  ["Giường", row.bedName],
+                  ["Thời hạn", date(c.start_date) + " – " + date(c.end_date)],
+                  ["Đơn giá tháng", prices.format(c.monthly_price)],
+                  ["Nhận phòng", c.check_in_at && date(c.check_in_at)],
+                  ["Trả phòng", c.check_out_at && date(c.check_out_at)],
+                ]}
+              />
+            </>
           )}
-          {action === "reject" && (
-            <label>
-              Lý do từ chối
-              <textarea name="reason" required maxLength={500} rows={3} />
-            </label>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <button
-            className={"primary " + (action === "reject" ? "deny" : "")}
-            disabled={busy}
-          >
-            {busy ? "Đang xử lý…" : "Xác nhận"}
-          </button>
-        </form>
-      </section>
-    </dialog>
+        </Dialog>
+      )}
+    </DialogLoader>
   );
 }
 
 export default function Review() {
-  const [rows, setRows] = useState(null),
+  const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [version, reload] = useState(0);
   const [query, search] = useState(""),
     [filter, setFilter] = useState(""),
     [modal, open] = useState(null),
     [focusId, focus] = useState(null);
+  const rows = data?.rows;
   useEffect(() => {
     let current = true;
     loadReviews()
       .then((data) => {
-        if (current) setRows(data);
+        if (current) setData(data);
       })
       .catch((e) => {
         if (current) setError(e.message);
@@ -178,12 +301,13 @@ export default function Review() {
     };
   }, [version]);
   function refresh() {
-    setRows(null);
+    setData(null);
     setError("");
     reload((v) => v + 1);
   }
-  function done() {
-    focus(modal.row.id);
+  function done(id = modal.row.id) {
+    focus(id);
+    search("");
     setFilter("");
     open(null);
     refresh();
@@ -209,6 +333,11 @@ export default function Review() {
           <h1>Duyệt lưu trú</h1>
           <p>Xét đơn, phân giường và xác nhận nhận phòng.</p>
         </div>
+        {rows && (
+          <button className="primary" onClick={() => open({ action: "new" })}>
+            Đăng ký hộ
+          </button>
+        )}
         <button className="link" onClick={refresh} disabled={!rows && !error}>
           <RefreshCw size={16} />
           Làm mới
@@ -254,7 +383,7 @@ export default function Review() {
           const c = row.contract;
           const button = (action) => (
             <button
-              className={action === "reject" ? "cancel-stay" : "primary"}
+              className={isDestructive(action) ? "cancel-stay" : "primary"}
               onClick={() => open({ action, row })}
             >
               {actions[action]}
@@ -274,6 +403,12 @@ export default function Review() {
                 <b>{row.location}</b> · {date(row.requested_start)} –{" "}
                 {date(row.requested_end)}
               </p>
+              <button
+                className="link"
+                onClick={() => open({ action: "view", row })}
+              >
+                Chi tiết lưu trú
+              </button>
               {row.note && <p>Ghi chú · {row.note}</p>}
               {row.status === "REJECTED" && (
                 <p>Lý do từ chối · {row.rejection_reason}</p>
@@ -282,12 +417,14 @@ export default function Review() {
                 <div className="row">
                   {button("approve")}
                   {button("reject")}
+                  {button("withdraw")}
                 </div>
               )}
               {row.status === "APPROVED" && !c && (
-                <p role="alert">
-                  Chưa tìm thấy hợp đồng cho đơn này. Hãy làm mới danh sách.
-                </p>
+                <div className="row">
+                  <p>Đơn đã duyệt chưa có hợp đồng.</p>
+                  {button("recover")}
+                </div>
               )}
               {c && (
                 <>
@@ -308,7 +445,13 @@ export default function Review() {
                     </p>
                     <p>Tiền phòng · {prices.format(c.monthly_price)} / tháng</p>
                   </div>
-                  {c.status === "RESERVED" && button("checkin")}
+                  {c.status === "RESERVED" && (
+                    <div className="row">
+                      {button("checkin")}
+                      {button("cancel")}
+                    </div>
+                  )}
+                  {c.status === "ACTIVE" && button("checkout")}
                   {["ACTIVE", "COMPLETED"].includes(c.status) && (
                     <Billing contract={c} canCreate />
                   )}
@@ -318,7 +461,14 @@ export default function Review() {
           );
         })
       )}
-      {modal && <Confirm {...modal} close={() => open(null)} done={done} />}
+      {modal &&
+        (modal.action === "new" ? (
+          <NewRegistration data={data} close={() => open(null)} done={done} />
+        ) : modal.action === "view" ? (
+          <ReviewDetails row={modal.row} close={() => open(null)} />
+        ) : (
+          <Confirm {...modal} close={() => open(null)} done={done} />
+        ))}
     </div>
   );
 }
