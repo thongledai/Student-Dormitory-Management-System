@@ -1,54 +1,66 @@
-# Tuần 4 · Kiểm tra giao diện với API trên AWS
+# Minh chứng thực hiện tuần 4 · Frontend
 
-## Nhiệm vụ 1 · Tích hợp API
+34 ảnh minh chứng tích hợp giao diện React với API trên AWS. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
 
-Các ảnh 07 trở đi dưới đây là **danh sách cần chụp**. Dùng tài khoản và dữ liệu thử nghiệm. Giữ cùng một phòng, sinh viên, hợp đồng và tháng trong suốt quá trình để đối chiếu được kết quả.
+## Công việc và kết quả chính
 
-### Chuẩn bị
+- **Thanh toán giả lập** — Theo dõi hóa đơn từ lúc chưa thanh toán đến khi ghi nhận giao dịch và đối soát trên Amazon RDS.
+- **Kết nối và cơ sở vật chất** — API báo `UP`, cơ sở dữ liệu báo `CONNECTED`. Bộ ảnh ghi lại thao tác quản lý tòa nhà, loại phòng, phòng, giường và thống kê chỗ trống.
+- **Điện nước và hóa đơn** — Thiết lập đơn giá, ghi chỉ số điện, phân bổ chi phí theo hợp đồng và kiểm tra hóa đơn sau khi cập nhật.
+- **Bảo trì và lưu trú** — Theo dõi yêu cầu từ lúc sinh viên gửi đến khi nhận kết quả, kiểm tra đăng nhập sau khi đổi mật khẩu và xác nhận trả phòng.
 
-1. Mở AWS CloudFormation tại `us-east-1`, chọn stack của nhóm (thường là `sdms-dev`). Sao chép **Outputs → ApiUrl** gồm cả stage, kiểm tra **Parameters → CorsOrigin**. Dùng URL gốc của stage, tránh dán URL kết thúc bằng `/health`.
-2. Mở PowerShell tại thư mục gốc của dự án trên nhánh tích hợp. Ví dụ dưới đây dành cho `CorsOrigin` bằng `http://localhost:5173`. Nếu cấu hình là `http://127.0.0.1:5173`, thay lệnh cuối bằng `npm run dev` và mở đúng địa chỉ đó.
+**Mục 15** chưa có ảnh minh chứng tạo hồ sơ sinh viên và liên kết tài khoản.
 
-```powershell
-git branch --show-current
-git log -1 --oneline
-cd frontend
-npm ci
-npm test
-npm run build
-$env:VITE_API_BASE_URL = Read-Host "ApiUrl"
-npm run dev -- --host localhost
-```
+## Thanh toán giả lập và đối soát
 
-3. Mở ba phiên trình duyệt riêng cho ADMIN, STAFF, STUDENT. Có thể dùng Edge, Edge InPrivate và Chrome. Đăng nhập trước khi mở **F12 → Network → Fetch/XHR**. Bật **Preserve log**, thêm các cột **Domain**, **Method**, **Status** nếu thiếu. Kiểm tra miền `execute-api.us-east-1.amazonaws.com`. Nếu thấy request đi tới Vite, dừng Vite rồi chạy lại trong cùng PowerShell đã đặt biến.
-4. Trước mỗi thao tác, xóa các dòng cũ trong Network. Sau khi thao tác, chọn đúng dòng GET, POST, PATCH hoặc PUT và mở **Response** hoặc **Preview**. Dùng **Win + Shift + S** để lấy cả kết quả trên giao diện và phản hồi. Với DELETE 204, chụp trạng thái cùng danh sách đã tải lại. Không chụp mật khẩu, nội dung đăng nhập, JWT, khóa chống trùng, dữ liệu cá nhân thật hoặc xuất HAR lên Git.
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Hóa đơn chưa thanh toán | [`01-invoice-unpaid.png`](01-invoice-unpaid.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
+| Xác nhận thanh toán giả lập | [`02-payment-confirm.png`](02-payment-confirm.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
+| Giao dịch vừa tạo | [`03-payment-created.png`](03-payment-created.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
+| Hóa đơn sau khi thanh toán | [`04-invoice-paid.png`](04-invoice-paid.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
+| Đối soát giao dịch trên giao diện | [`05-payment-review.png`](05-payment-review.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
+| Kiểm tra dữ liệu thanh toán trên Amazon RDS | [`06-payment-rds.png`](06-payment-rds.png) | [`ffc29fb`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/ffc29fb0e999e4c0370950a40c88316fa3a8cd30) |
 
-### Các ảnh đề xuất
+## Kết nối API và quản lý cơ sở vật chất
 
-Lưu vào thư mục `evidence/week-04/frontend/`. Các mã HTTP dưới đây là kết quả mong đợi khi thao tác thành công.
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Trạng thái API và kết nối cơ sở dữ liệu | [`07-api-health.png`](07-api-health.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Nhập thông tin tòa nhà mới | [`08a-create-building-form.png`](08a-create-building-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách sau khi thêm tòa nhà | [`08b-building-created.png`](08b-building-created.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Chỉnh sửa thông tin tòa nhà | [`09a-update-building-form.png`](09a-update-building-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Kết quả cập nhật tòa nhà | [`09b-building-updated.png`](09b-building-updated.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Xác nhận xóa tòa nhà | [`10a-delete-building-confirmation.png`](10a-delete-building-confirmation.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách sau khi xóa tòa nhà | [`10b-building-deleted.png`](10b-building-deleted.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Nhập thông tin loại phòng | [`11a-add-room-type-form.png`](11a-add-room-type-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách sau khi thêm loại phòng | [`11b-room-type-added.png`](11b-room-type-added.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Nhập thông tin phòng mới | [`12a-add-room-form.png`](12a-add-room-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách sau khi thêm phòng | [`12b-room-added.png`](12b-room-added.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Nhập thông tin giường và chọn phòng | [`13a-add-bed-to-room-form.png`](13a-add-bed-to-room-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách giường trong phòng | [`13b-bed-added-to-room.png`](13b-bed-added-to-room.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Thống kê tình trạng phòng và số chỗ trống | [`14a-room-status-and-vacancies.png`](14a-room-status-and-vacancies.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Đối chiếu số chỗ trống sau khi thêm giường | [`14b-room-status-and-vacancies.png`](14b-room-status-and-vacancies.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 
-| Tên ảnh | Vai trò và thao tác | Nội dung cần thấy |
-| --- | --- | --- |
-| `07-api-health.png` | ADMIN → Thông tin cá nhân → Kiểm tra kết nối | GET `/health` 200, `UP`, `CONNECTED` và miền API Gateway |
-| `08-student.png` | ADMIN → Tài khoản → tạo STUDENT, vào Sinh viên → thêm hồ sơ và chọn tài khoản vừa tạo | POST `/api/students` 201, mã sinh viên thử nghiệm |
-| `09-room-summary.png` | ADMIN → Cơ sở vật chất → Phòng. Chọn phòng thử có giường hoạt động, giới tính phù hợp và còn chỗ | GET `/rooms/summary` 200, số chỗ và danh sách phòng |
-| `10-registration.png` | STUDENT → Tra cứu phòng → Đăng ký → Gửi đơn đăng ký. Chọn ngày bắt đầu thuộc tháng hiện tại và ngày kết thúc ở tháng sau | POST `/api/registrations` 201, mã đơn và `PENDING` |
-| `11-reservation.png` | STAFF → Duyệt lưu trú → Duyệt và phân giường → Xác nhận | PATCH `/api/registrations/{id}` 200, trạng thái đã duyệt, giường và hợp đồng đã giữ chỗ |
-| `12-checkin.png` | STAFF → Xác nhận nhận phòng → Xác nhận | PATCH `/api/contracts/{id}` 200, `ACTIVE` và `check_in_at` |
-| `13-invoice.png` | STAFF → Xem hóa đơn → Lập hóa đơn tháng hiện tại, để trống điện nước | POST `/api/invoices` 201, mã hóa đơn, `UNPAID` và tổng ban đầu |
-| `14-reading.png` | STAFF → Điện nước → kiểm tra đơn giá có hiệu lực, vào Chỉ số và phân bổ → Thêm chỉ số cho phòng và tháng vừa chọn | POST `/utility-readings` 201, chỉ số, đơn giá và tổng tiền phòng cho dịch vụ đó |
-| `15-allocation.png` | STAFF → Phân bổ → Chia đều → Lưu phân bổ | PUT `/utility-readings/{id}/allocations` 200, mã hợp đồng và số tiền được chia |
-| `16-invoice-updated.png` | STUDENT → Đơn đăng ký → Xem hóa đơn → Chi tiết hóa đơn | GET `/api/invoices/{id}` 200, cùng mã ở ảnh 13, khoản điện hoặc nước và tổng sau phân bổ |
-| `17-maintenance.png` | STUDENT → Bảo trì → Thêm yêu cầu bảo trì → Gửi yêu cầu | POST `/maintenance-requests` 201, mã phiếu và `OPEN` |
-| `18-resolved.png` | STAFF → Bảo trì → sửa đúng phiếu → Tôi nhận xử lý → Đã xử lý → nhập kết quả → Lưu thay đổi | PATCH `/maintenance-requests/{id}` 200, `RESOLVED` và kết quả |
-| `19-student-result.png` | STUDENT → Bảo trì → Làm mới → nhấn tiêu đề phiếu | GET `/maintenance-requests/{id}` 200, cùng kết quả với ảnh 18, chỉ có quyền xem |
+## Điện nước và hóa đơn
 
-Chọn phòng thử chưa có chỉ số tháng này. Nếu chưa có đơn giá phù hợp, thêm đơn giá có hiệu lực từ tháng này. Nếu có kỳ trước, chỉ số cũ phải bằng chỉ số mới của kỳ đó. Khi thử với một hợp đồng, có thể dùng 10 kWh và đơn giá 2.000 đ/kWh để đối chiếu mức tăng 20.000 đ. Nếu có nhiều hợp đồng, đối chiếu phần của từng hợp đồng. **Phân bổ thay toàn bộ danh sách cho chỉ số đang chọn**. Không dùng kỳ đã thanh toán hoặc đang xử lý thanh toán. Chỉ trả phòng sau khi đã chụp phần báo hỏng.
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Nhập đơn giá điện nước | [`16a-add-utility-rate-form.png`](16a-add-utility-rate-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Kết quả thêm đơn giá | [`16b-utility-rate-added.png`](16b-utility-rate-added.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách đơn giá điện nước | [`16c-electricity-and-water-rates.jpg`](16c-electricity-and-water-rates.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Nhập chỉ số tiêu thụ điện | [`17a-record-electricity-reading-form.png`](17a-record-electricity-reading-form.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Kết quả ghi chỉ số điện | [`17b-electricity-reading-recorded.png`](17b-electricity-reading-recorded.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Danh sách chỉ số điện theo phòng | [`17c-electricity-readings.jpg`](17c-electricity-readings.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Phân bổ tiền điện cho từng hợp đồng lưu trú | [`18-allocate-electricity-costs-by-contract.jpg`](18-allocate-electricity-costs-by-contract.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Hóa đơn tự động cập nhật sau khi phân bổ tiền điện | [`19-invoice-updated-after-electricity-allocation.jpg`](19-invoice-updated-after-electricity-allocation.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 
-Có thể bổ sung ảnh ADMIN tạo một tòa nhà thử chưa liên kết với phòng, đổi tên bằng **Lưu thay đổi** (PATCH), đổi địa chỉ bằng **Lưu toàn bộ** (PUT) rồi xóa đúng tòa thử (DELETE 204). Không xóa dữ liệu dùng chung.
+## Bảo trì, tài khoản và trả phòng
 
-## Nhiệm vụ 2 · Thanh toán giả lập
-
-Các ảnh thanh toán đã có trên nhánh `payment-frontend` được giữ nguyên.
-
-[01 · Hóa đơn chưa thanh toán](01-invoice-unpaid.png) · [02 · Xác nhận](02-payment-confirm.png) · [03 · Tạo giao dịch](03-payment-created.png) · [04 · Hóa đơn đã trả](04-invoice-paid.png) · [05 · Đối soát](05-payment-review.png) · [06 · Kiểm tra RDS](06-payment-rds.png)
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Sinh viên gửi yêu cầu bảo trì | [`20-student-maintenance-request.jpg`](20-student-maintenance-request.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Quản trị viên tiếp nhận và xử lý yêu cầu bảo trì | [`21-admin-maintenance-resolution.jpg`](21-admin-maintenance-resolution.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Sinh viên xem kết quả xử lý bảo trì | [`22-student-maintenance-result.jpg`](22-student-maintenance-result.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Màn hình đăng nhập sau khi đổi mật khẩu | [`23-login-after-password-change.jpg`](23-login-after-password-change.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+| Xác nhận trả phòng và kết thúc hợp đồng lưu trú | [`24-checkout-and-contract-termination.jpg`](24-checkout-and-contract-termination.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
