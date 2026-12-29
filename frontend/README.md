@@ -44,3 +44,53 @@ JWT được lưu trong sessionStorage của tab. Backend kiểm tra vai trò v�
 ## Kiểm thử
 
 Từ thư mục gốc chạy `python -m pytest tests/test_management.py -q`. Theo mặc định test sử dụng SQLite cô lập. Xem hướng dẫn backend để chạy kiểm thử MySQL với tài khoản riêng có quyền tạo database thử nghiệm và tạo view.
+
+## Thanh toán giả lập
+
+Sinh viên mở **Thanh toán** ở menu chính hoặc vào **Đơn đăng ký → Xem hóa đơn → Thanh toán**. Chọn kỳ, kiểm tra các khoản phí và xác nhận. [API thanh toán](../docs/architecture/payment-api.md) lấy toàn bộ số tiền từ hóa đơn và ghi dữ liệu vào cơ sở dữ liệu thử nghiệm. Không có chuyển tiền thật.
+
+- Chỉ sinh viên sở hữu hóa đơn chưa thanh toán mới có thể xác nhận. Hóa đơn đã hủy, đã thanh toán hoặc có giao dịch đang xử lý sẽ không có nút xác nhận.
+- Nếu mất phản hồi hoặc gặp lỗi 503, chọn **Thử lại** trong cùng tab. Giao diện giữ khóa `Idempotency-Key` theo tài khoản và hóa đơn. Sau kết quả `FAILED`, lần thanh toán mới dùng khóa mới.
+- Trong **Lịch sử giao dịch**, tìm theo mã hóa đơn hoặc mã giao dịch, lọc trạng thái và nhấn vào mã để xem chi tiết. Giờ thanh toán hiển thị theo giờ Việt Nam. ADMIN và STAFF chỉ có quyền tra cứu trên trang này.
+
+### Minh chứng trên AWS
+
+1. Mở CloudFormation tại `us-east-1`, chọn stack `sdms-dev`. Lấy `ApiUrl` trong **Outputs** và kiểm tra `CorsOrigin` trong **Parameters**. Dùng đúng địa chỉ trang web đã cấu hình, kể cả tên máy và cổng.
+2. Từ thư mục `frontend`, dừng Vite cũ. Trong PowerShell, chạy các lệnh dưới đây rồi dán nguyên `ApiUrl` có stage khi được hỏi. Với `CorsOrigin` là `http://localhost:5173`, thay lệnh cuối bằng `npm run dev -- --host localhost`. Với `http://127.0.0.1:5173`, giữ nguyên lệnh.
+
+~~~powershell
+npm ci
+node --test
+$env:VITE_API_BASE_URL = Read-Host "ApiUrl"
+npm run dev
+~~~
+
+3. Đăng nhập bằng tài khoản sinh viên thử nghiệm. Mở **F12 → Network → Fetch/XHR**, bật **Preserve log** và lọc `payments`. Kiểm tra tên miền API Gateway và stage. Nếu yêu cầu đi đến `127.0.0.1:5173/api`, hãy kiểm tra lại biến môi trường và khởi động lại Vite.
+4. Chọn hóa đơn chưa thanh toán. Chụp ảnh trước khi xác nhận vì thao tác thành công sẽ đổi trạng thái hóa đơn trên RDS. Nếu chưa có hóa đơn, ADMIN vào **Duyệt lưu trú → Xem hóa đơn → Lập hóa đơn** ở một hợp đồng đã nhận phòng và chọn kỳ chưa lập.
+5. Ghi lại các bước dưới đây trên cùng một hóa đơn. Dùng dữ liệu thử, che thông tin cá nhân và không đưa JWT, mật khẩu, khóa chống trùng hay tệp HAR vào Git.
+
+| Ảnh gợi ý | Nội dung cần thấy |
+| --- | --- |
+| `01-invoice-unpaid.png` | Kỳ, mã hóa đơn, tổng cộng và trạng thái Chưa thanh toán |
+| `02-payment-confirm.png` | Hộp thoại xác nhận và phương thức giả lập |
+| `03-payment-created.png` | Yêu cầu POST đến `/api/payments`, HTTP 201 và thẻ Response có `SUCCESS`, `invoice_id`, `amount`, `transaction_code` |
+| `04-payment-receipt.png` | Mã hóa đơn và mã giao dịch trên thông báo thành công |
+| `05-invoice-paid.png` | Tải lại trang, mở lại Thanh toán và chọn đúng kỳ. Hóa đơn đã thanh toán, có giao dịch trong lịch sử |
+| `06-payment-review.png` | ADMIN hoặc STAFF tìm đúng mã giao dịch và mở chi tiết |
+| `07-payment-replay.png` | Gửi lại chính POST vừa tạo với cùng tài khoản, cùng body và cùng `Idempotency-Key` trong công cụ kiểm thử API. HTTP 200 và mã giao dịch giống lần đầu |
+| `08-payment-rds.png` | Kết quả truy vấn RDS bên dưới sau khi gửi lại |
+
+Để kiểm tra ảnh 07 bằng Postman, dùng một yêu cầu cục bộ với phương thức `POST` và URL giống yêu cầu ở ảnh 03. Dùng Bearer token của sinh viên thử nghiệm còn hiệu lực. Thêm header `Idempotency-Key` với đúng giá trị trong Request Headers của lần đầu. Trong **Body → raw → JSON**, nhập `{"invoice_id": 5}` và thay `5` bằng số `invoice_id` thật trong Response. Không dùng ID hợp đồng thay cho ID hóa đơn. Chỉ chụp phần kết quả, không lưu hoặc chia sẻ thông tin xác thực.
+
+Trong MySQL Workbench đang kết nối đúng cơ sở dữ liệu RDS của lab, thay `INV-...` bằng mã đầy đủ trên giao diện. Kết quả mong đợi là `PAID`, `success_count = 1`, mã giao dịch khớp và `paid_amount = total_amount`.
+
+~~~sql
+SELECT i.id, i.invoice_code, i.status, i.total_amount,
+       COUNT(p.id) AS success_count,
+       MAX(p.transaction_code) AS transaction_code,
+       SUM(p.amount) AS paid_amount
+FROM invoices AS i
+LEFT JOIN payments AS p ON p.invoice_id = i.id AND p.status = 'SUCCESS'
+WHERE i.invoice_code = 'INV-...'
+GROUP BY i.id, i.invoice_code, i.status, i.total_amount;
+~~~

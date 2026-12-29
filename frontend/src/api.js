@@ -1,5 +1,5 @@
 // Chấp nhận cả ApiUrl của CloudFormation và URL đã có hậu tố /api.
-const apiUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api").replace(/\/+$/, "");
+const apiUrl = (import.meta.env?.VITE_API_BASE_URL?.trim() || "/api").replace(/\/+$/, "");
 const managementBase = /^https:\/\/[\w-]+\.execute-api\.[\w-]+\.amazonaws\.com\//i.test(apiUrl)
   && !apiUrl.endsWith("/api") ? apiUrl + "/api" : apiUrl;
 const facilitiesBase = managementBase.replace(/\/api$/, "");
@@ -33,6 +33,9 @@ const messages = {
   "Total must be positive": "Tổng hóa đơn phải lớn hơn 0 đồng.",
   "Fee conflicts with utility allocation": "Tiền điện hoặc nước khác mức phân bổ. Hãy để trống để dùng mức đã phân bổ.",
   "Invalid date": "Ngày không hợp lệ.",
+  "Payment already started or completed": "Hóa đơn đang được xử lý hoặc đã thanh toán. Hãy kiểm tra lịch sử giao dịch.",
+  "Only unpaid invoices can be paid": "Hóa đơn đã thanh toán hoặc đã hủy.",
+  "Idempotency-Key already used for another request": "Yêu cầu bị trùng mã. Hãy kiểm tra lại hóa đơn.",
 };
 export function request(path, method = "GET", body) {
   return send(managementBase, path, method, body);
@@ -42,7 +45,7 @@ export function facilitiesRequest(path, method = "GET", body) {
   return send(facilitiesBase, path, method, body);
 }
 
-async function send(base, path, method, body) {
+async function send(base, path, method, body, paymentKey) {
   path = path.replace(/^\/+/, "");
   const login = base === managementBase && path === "auth/login";
   const jwt = login ? null : token();
@@ -50,6 +53,7 @@ async function send(base, path, method, body) {
   const headers = { Accept: "application/json" };
   if (jwt) headers.Authorization = "Bearer " + jwt;
   if (body) headers["Content-Type"] = "application/json";
+  if (paymentKey) headers["Idempotency-Key"] = paymentKey;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   let res, data;
@@ -78,9 +82,11 @@ async function send(base, path, method, body) {
     );
     throw Error("Phiên đăng nhập không còn hợp lệ.");
   }
-  if (!res.ok)
-    throw Error(
+  if (!res.ok) {
+    const error = Error(
       messages[data.error] ||
+        (path === "payments" && res.status === 409 &&
+          "Giao dịch bị trùng hoặc hóa đơn đã thay đổi. Hãy kiểm tra lại lịch sử.") ||
         (path === "invoices" && res.status === 409 &&
           "Xung đột hóa đơn. Hãy tải lại và kiểm tra tháng đã lập.") ||
         (path.startsWith("registrations") && res.status === 409 &&
@@ -95,7 +101,44 @@ async function send(base, path, method, body) {
         }[res.status] ||
         "Yêu cầu thất bại (HTTP " + res.status + ").",
     );
+    error.status = res.status;
+    throw error;
+  }
   return data;
+}
+
+export async function payInvoice(userId, invoice) {
+  const slot = `sdms.payment:${managementBase}:${userId}:${invoice.id}`;
+  const previous = sessionStorage.getItem(slot);
+  const current = await request("invoices/" + invoice.id);
+  // Sau khi mất phản hồi, hóa đơn có thể đã PAID. Chỉ gửi lại với khóa cũ.
+  if (
+    current.total_amount !== invoice.total_amount ||
+    (current.status !== "UNPAID" && !(previous && current.status === "PAID"))
+  ) {
+    const error = Error("Hóa đơn đã thay đổi. Hãy kiểm tra lại số tiền và trạng thái.");
+    error.status = 409;
+    throw error;
+  }
+  // Giữ khóa qua lần tải lại trang nếu chưa nhận được kết quả từ máy chủ.
+  const key = previous || crypto.randomUUID();
+  sessionStorage.setItem(slot, key);
+  try {
+    const payment = await send(
+      managementBase, "payments", "POST", { invoice_id: invoice.id }, key,
+    );
+    if (
+      payment?.invoice_id !== invoice.id || !payment.transaction_code ||
+      !["SUCCESS", "PENDING", "FAILED"].includes(payment.status)
+    ) {
+      throw Error("Chưa xác định được kết quả. Hãy kiểm tra lịch sử giao dịch.");
+    }
+    sessionStorage.removeItem(slot);
+    return payment;
+  } catch (error) {
+    if ([400, 403, 404, 409].includes(error.status)) sessionStorage.removeItem(slot);
+    throw error;
+  }
 }
 export async function signIn(email, password) {
   const result = await request("auth/login", "POST", {
