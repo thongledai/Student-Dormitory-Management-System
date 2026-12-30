@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 import boto3
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import BotoCoreError, ClientError, WaiterError
 
 INFRA = Path(__file__).resolve().parent
 FRONTEND = INFRA.parent / "frontend"
@@ -93,8 +93,16 @@ def site_stack(cf, name):
     return stack
 
 
-def provision(cf, name, parameters):
+def provision(cf, name, parameters, use_oai=False):
     existing = site_stack(cf, name)
+    access = "OAI" if use_oai else "OAC"
+    if existing:
+        previous = {p["ParameterKey"]: p["ParameterValue"] for p in existing.get("Parameters", [])}
+        access = previous.get("OriginAccess", "OAC")
+        if use_oai and access != "OAI":
+            raise RuntimeError("Refusing to switch a live OAC stack to OAI. Omit --use-oai.")
+    parameters = [*parameters, {"ParameterKey": "OriginAccess", "ParameterValue": access}]
+    print(f"CloudFront origin access: {access}")
     options = dict(StackName=name, TemplateBody=TEMPLATE.read_text(encoding="utf-8"),
                    Parameters=parameters, Tags=[OWNER])
     if existing is None:
@@ -110,7 +118,22 @@ def provision(cf, name, parameters):
             raise
         waiter = "stack_update_complete"
     print(f"Waiting for {name}. Follow Events in CloudFormation.", flush=True)
-    cf.get_waiter(waiter).wait(StackName=name)
+    try:
+        cf.get_waiter(waiter).wait(StackName=name)
+    except WaiterError as exc:
+        try:
+            events = cf.describe_stack_events(StackName=name)["StackEvents"]
+        except (BotoCoreError, ClientError):
+            raise exc
+        for event in events:
+            if event["ResourceType"] == "AWS::CloudFormation::Stack":
+                if event["ResourceStatus"] in {"CREATE_IN_PROGRESS", "UPDATE_IN_PROGRESS"}:
+                    break
+                continue
+            reason = event.get("ResourceStatusReason", "")
+            if event["ResourceStatus"] in {"CREATE_FAILED", "UPDATE_FAILED"} and reason and "cancel" not in reason.lower():
+                raise RuntimeError(f"{name} / {event['LogicalResourceId']}: {reason}") from exc
+        raise
     return outputs(site_stack(cf, name))
 
 
@@ -156,10 +179,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--deploy", action="store_true", help="Create/update AWS resources and publish")
     mode.add_argument("--verify", action="store_true", help="Only check an existing frontend")
+    parser.add_argument("--use-oai", action="store_true", help="Use legacy CloudFront OAI for a new private S3 origin")
     parser.add_argument("--backend-stack", default="sdms-dev")
     parser.add_argument("--profile", help="AWS profile (default: standard credential chain)")
     parser.add_argument("--region", default="us-east-1")
     args = parser.parse_args()
+    if args.use_oai and not args.deploy:
+        parser.error("--use-oai requires --deploy")
     if not args.deploy and not args.verify:
         print(f"Local build OK: {len(build())} files. No AWS changes.")
         return
@@ -180,7 +206,7 @@ def main():
     parameters = backend_parameters(outputs(backend).get("ApiUrl", ""), args.region)
     print(f"Deploying {name} using {backend['StackId']}", flush=True)
     files = build()
-    site = provision(cf, name, parameters)
+    site = provision(cf, name, parameters, use_oai=args.use_oai)
     url = site["WebsiteUrl"]
     print(f"Frontend: {url}   Backend: {site['BackendUrl']}", flush=True)
     upload(session.client("s3"), site["BucketName"], files)

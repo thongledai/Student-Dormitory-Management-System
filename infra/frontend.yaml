@@ -9,6 +9,15 @@ Parameters:
     Type: String
     AllowedValues: [dev, staging, prod]
 
+  OriginAccess:
+    Type: String
+    Default: OAC
+    AllowedValues: [OAC, OAI]
+
+Conditions:
+  UseOAC: !Equals [!Ref OriginAccess, OAC]
+  UseOAI: !Equals [!Ref OriginAccess, OAI]
+
 Resources:
   SiteBucket:
     Type: AWS::S3::Bucket
@@ -27,6 +36,7 @@ Resources:
               SSEAlgorithm: AES256
 
   SiteAccess:
+    Condition: UseOAC
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
@@ -34,6 +44,13 @@ Resources:
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
+
+  SiteIdentity:
+    Condition: UseOAI
+    Type: AWS::CloudFront::CloudFrontOriginAccessIdentity
+    Properties:
+      CloudFrontOriginAccessIdentityConfig:
+        Comment: !Ref SiteBucket
 
   SiteDistribution:
     Type: AWS::CloudFront::Distribution
@@ -49,9 +66,9 @@ Resources:
         Origins:
           - Id: StaticSite
             DomainName: !GetAtt SiteBucket.RegionalDomainName
-            OriginAccessControlId: !GetAtt SiteAccess.Id
+            OriginAccessControlId: !If [UseOAC, !GetAtt SiteAccess.Id, !Ref 'AWS::NoValue']
             S3OriginConfig:
-              OriginAccessIdentity: ''
+              OriginAccessIdentity: !If [UseOAI, !Sub 'origin-access-identity/cloudfront/${SiteIdentity}', '']
           - Id: Backend
             DomainName: !Sub '${RestApiId}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
             OriginPath: !Sub '/${Stage}'
@@ -134,15 +151,23 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
-          - Sid: ReadFromThisDistribution
-            Effect: Allow
-            Principal:
-              Service: cloudfront.amazonaws.com
-            Action: s3:GetObject
-            Resource: !Sub '${SiteBucket.Arn}/*'
-            Condition:
-              StringEquals:
-                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}'
+          - !If
+            - UseOAI
+            - Sid: ReadFromSiteIdentity
+              Effect: Allow
+              Principal:
+                CanonicalUser: !GetAtt SiteIdentity.S3CanonicalUserId
+              Action: s3:GetObject
+              Resource: !Sub '${SiteBucket.Arn}/*'
+            - Sid: ReadFromThisDistribution
+              Effect: Allow
+              Principal:
+                Service: cloudfront.amazonaws.com
+              Action: s3:GetObject
+              Resource: !Sub '${SiteBucket.Arn}/*'
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}'
 
 Outputs:
   WebsiteUrl:

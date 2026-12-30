@@ -129,3 +129,35 @@ def test_online_checks_use_anonymous_requests_and_reject_html_fallback(monkeypat
     assert [call.args[0] for call in fetch.call_args_list[2:]] == [SITE + path for path in paths]
     with pytest.raises(RuntimeError, match="Expected HTTP 401"):
         deploy.check_site(SITE)
+
+
+def test_lab_oai_is_opt_in_and_access_denial_is_reported():
+    cf = Mock()
+    cf.describe_stacks.side_effect = ClientError(
+        {"Error": {"Code": "ValidationError", "Message": "Stack does not exist"}}, "DescribeStacks")
+    cf.get_waiter.return_value.wait.side_effect = deploy.WaiterError(
+        name="StackCreateComplete", reason="ROLLBACK_COMPLETE", last_response={})
+    cf.describe_stack_events.return_value = {"StackEvents": [
+        {"LogicalResourceId": "SiteBucket", "ResourceType": "AWS::S3::Bucket",
+         "ResourceStatus": "CREATE_FAILED", "ResourceStatusReason": "Resource creation cancelled"},
+        {"LogicalResourceId": "SiteIdentity", "ResourceType": "AWS::CloudFront::CloudFrontOriginAccessIdentity",
+         "ResourceStatus": "CREATE_FAILED", "ResourceStatusReason": "AccessDenied"},
+    ]}
+    with pytest.raises(RuntimeError, match="SiteIdentity: AccessDenied"):
+        deploy.provision(cf, "sdms-dev-frontend", deploy.backend_parameters(API_URL, REGION), use_oai=True)
+    options = cf.create_stack.call_args.kwargs
+    assert {"ParameterKey": "OriginAccess", "ParameterValue": "OAI"} in options["Parameters"]
+    assert "CanonicalUser: !GetAtt SiteIdentity.S3CanonicalUserId" in options["TemplateBody"]
+    assert "BlockPublicPolicy: true" in options["TemplateBody"]
+
+
+def test_redeploy_preserves_origin_and_refuses_live_switch():
+    cf = Mock()
+    stack = {"StackStatus": "CREATE_COMPLETE", "Tags": [deploy.OWNER]}
+    cf.describe_stacks.return_value = {"Stacks": [stack]}
+    with pytest.raises(RuntimeError, match="live OAC"):
+        deploy.provision(cf, "sdms-dev-frontend", [], use_oai=True)
+    cf.update_stack.assert_not_called()
+    stack["Parameters"] = [{"ParameterKey": "OriginAccess", "ParameterValue": "OAI"}]
+    deploy.provision(cf, "sdms-dev-frontend", [])
+    assert cf.update_stack.call_args.kwargs["Parameters"] == stack["Parameters"]

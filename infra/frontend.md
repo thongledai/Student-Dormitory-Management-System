@@ -6,7 +6,7 @@ Chạy các lệnh PowerShell dưới đây tại **thư mục gốc của dự 
 
 - Dùng Node.js 22.12 trở lên, npm và Python 3.13. Nếu đang chạy Vite, dừng bằng Ctrl+C vì `npm ci` sẽ cài lại các gói theo lockfile.
 - Khởi động Learner Lab, cập nhật thông tin đăng nhập tạm thời của AWS CLI trên máy, kể cả session token. Giữ khóa AWS, JWT và mật khẩu ngoài Git và các biến `VITE_*`.
-- Kiểm tra tài khoản và ngân sách lab. Việc triển khai tạo tài nguyên AWS có thể phát sinh phí. Tài khoản cần quyền đọc stack backend, quản lý stack frontend, S3, CloudFront và Origin Access Control (OAC).
+- Kiểm tra tài khoản và ngân sách lab. Việc triển khai tạo tài nguyên AWS có thể phát sinh phí. Tài khoản cần quyền đọc stack backend, quản lý stack frontend, S3, CloudFront và Origin Access Control (OAC) hoặc Origin Access Identity (OAI) theo cấu hình.
 
 ~~~powershell
 python -m pip install boto3
@@ -27,11 +27,19 @@ python infra/deploy_frontend.py --deploy
 ~~~
 
 1. Script chạy `npm ci`, `npm test` và `npm run build` trong `frontend`. Nó đặt `VITE_API_BASE_URL=/api` riêng cho tiến trình build để ghi đè URL từng dùng ở máy cá nhân.
-2. CloudFormation tạo hoặc cập nhật tài nguyên trong [frontend.yaml](frontend.yaml). Theo dõi **CloudFormation → sdms-dev-frontend → Events**. Bucket S3 chặn truy cập công khai. CloudFront đọc tệp bằng OAC và phục vụ trang qua HTTPS.
+2. CloudFormation tạo hoặc cập nhật tài nguyên trong [frontend.yaml](frontend.yaml). Theo dõi **CloudFormation → sdms-dev-frontend → Events**. Bucket S3 chặn truy cập công khai. CloudFront đọc tệp bằng OAC hoặc OAI và phục vụ trang qua HTTPS.
 3. Script tải các tệp có tên chứa mã băm lên S3 trước, rồi mới thay `index.html`. Các tệp cũ được giữ để những tab đang mở vẫn tải được tài nguyên. Khi chỉ đổi React, script vẫn xuất bản dù template không đổi.
 4. Khi kiểm tra thành công, mở URL ở dòng `Frontend` hoặc **CloudFormation → sdms-dev-frontend → Outputs → WebsiteUrl**. Có thể tắt máy chủ Vite trên máy cá nhân.
 
 CloudFront gửi `/api/*`, `/health` và các đường dẫn cơ sở vật chất, điện nước, bảo trì tới API Gateway kèm stage. Các yêu cầu API không dùng cache. CloudFront chuyển tiếp JWT, tham số truy vấn và `Idempotency-Key`. Không thêm `/dev` vào URL trang web.
+
+## Learner Lab từ chối quyền tạo OAC
+
+Nếu Events báo `AccessDenied` cho `cloudfront:CreateOriginAccessControl`, có thể chọn OAI cho stack mới. OAI vẫn cần quyền `cloudfront:CreateCloudFrontOriginAccessIdentity` và quyền tạo distribution. Bucket vẫn chặn truy cập công khai. Xem [hướng dẫn AWS về quyền truy cập S3](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html).
+
+1. Trong CloudFormation tại `us-east-1`, xác nhận đúng tài khoản và stack frontend `sdms-dev-frontend`. Nếu stack tạo thất bại đang ở `ROLLBACK_COMPLETE`, kiểm tra Resources, xóa riêng stack này và chờ xóa xong. Nếu đã xóa thì bỏ qua. Giữ nguyên `sdms-dev`.
+2. Từ thư mục gốc chạy `python infra/deploy_frontend.py --deploy --use-oai`. Kiểm tra dòng `CloudFront origin access: OAI`. Các lần cập nhật sau tự giữ cơ chế đã chọn. Script không tự xóa stack hay chuyển website OAC đang hoạt động sang OAI.
+3. Nếu vẫn bị từ chối, kiểm tra tài nguyên và thao tác AWS báo lỗi trong terminal hoặc Events. Trao đổi với quản trị viên lab về quyền được cấp. Không công khai bucket hay chia sẻ log chứa thông tin tài khoản.
 
 ## Kiểm tra và chụp minh chứng
 
