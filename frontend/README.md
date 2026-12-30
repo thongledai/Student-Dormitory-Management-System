@@ -2,6 +2,10 @@
 
 [Bản thiết kế Figma](https://www.figma.com/design/Tl0erKxqkN6vOd4wRfC4OE/SDMS) · [Hướng dẫn backend](../docs/management-api.md)
 
+## Triển khai online
+
+Xem [hướng dẫn triển khai React lên S3 và CloudFront](../infra/frontend.md) để build, xuất bản và kiểm tra đường dẫn HTTPS. Bản online gọi API qua chính tên miền CloudFront.
+
 ## Chạy trên Windows
 
 Dùng Python 3.13, Node.js 22.12+ và MySQL 8. Mở hai terminal tại thư mục gốc. Dừng bản local_api.py cũ nếu cổng 3000 đang bận. Dùng database thử nghiệm vì tạo, sửa và khóa tài khoản đều ghi thật.
@@ -30,7 +34,7 @@ npm run dev
 
 Mở http://127.0.0.1:5173 và đăng nhập bằng tài khoản ACTIVE đã tạo từ backend. Với database mới chưa có ADMIN hoạt động, dùng `python -m backend.bootstrap_admin` tại thư mục gốc. Không dùng tài khoản demo cũ của React.
 
-Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi dùng AWS, đặt `VITE_API_BASE_URL` bằng URL stage của API Gateway (có hoặc không có hậu tố `/api`) trước khi khởi động Vite hoặc build. Đặt `CORS_ORIGIN` của backend đúng origin của frontend.
+Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi muốn gọi trực tiếp API Gateway từ máy cá nhân, đặt `VITE_API_BASE_URL` bằng URL stage (có hoặc không có hậu tố `/api`) trước khi khởi động Vite. Đặt `CORS_ORIGIN` của backend đúng origin của frontend khi gọi chéo tên miền.
 
 [Hướng dẫn chụp minh chứng tích hợp API tuần 4](../evidence/week-04/frontend/README.md)
 
