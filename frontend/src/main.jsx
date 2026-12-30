@@ -27,6 +27,7 @@ import {
   FileText,
   ClipboardCheck,
   CalendarDays,
+  Wallet,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -35,6 +36,7 @@ import Campus from "./Campus";
 import Dashboard from "./Dashboard";
 import Review from "./Review";
 import Residence from "./Residence";
+import Payments from "./Payments";
 import { Brand, Avatar } from "./shared";
 
 const pages = {
@@ -45,6 +47,7 @@ const pages = {
   rooms: ["Tra cứu phòng", BedDouble],
   registrations: ["Đơn đăng ký", FileText],
   review: ["Duyệt lưu trú", ClipboardCheck],
+  payments: ["Thanh toán", Wallet],
   profile: ["Thông tin cá nhân", UserRound],
 };
 function Login({ start, busy, error }) {
@@ -491,6 +494,7 @@ function Workspace({ account, setAccount }) {
   const admin = account.role === "ADMIN",
     staff = account.role === "STAFF";
   const [page, setPage] = useState(admin || staff ? "dashboard" : "home");
+  const [invoiceId, setInvoiceId] = useState(null);
   const [people, setPeople] = useState([]),
     [stats, setStats] = useState(null),
     [year, setYear] = useState(null);
@@ -511,8 +515,10 @@ function Workspace({ account, setAccount }) {
     setSaveError("");
     setModal(value);
   }
-  function go(k) {
+  function go(k, billId = null) {
+    setLoading(true);
     setPage(k);
+    setInvoiceId(billId);
     open(false);
     setPanel("");
     show(null);
@@ -554,7 +560,7 @@ function Workspace({ account, setAccount }) {
           page === "accounts" ? "users" : "students",
         );
         if (current) setPeople(rows);
-      } else if (!["rooms", "registrations", "review"].includes(page)) {
+      } else if (!["rooms", "registrations", "review", "payments"].includes(page)) {
         const row = await request("auth/me");
         const student =
           row.role === "STUDENT"
@@ -636,6 +642,7 @@ function Workspace({ account, setAccount }) {
               ? ["dashboard", "students"]
               : ["home", "rooms", "registrations"]
           ).map(nav)}
+          {nav("payments")}
           <b>CÁ NHÂN</b>
           {nav("profile")}
         </nav>
@@ -725,6 +732,9 @@ function Workspace({ account, setAccount }) {
                   <Residence key={page} page={page} go={go} />
                 )}
               {page === "review" && admin && <Review />}
+              {page === "payments" && (
+                <Payments account={account} invoiceId={invoiceId} />
+              )}
               {page === "profile" && (
                 <>
                   <div className="heading">

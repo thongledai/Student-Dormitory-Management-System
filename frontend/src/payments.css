@@ -1,0 +1,225 @@
+.payment-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) 3fr;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.payment-list > div {
+  display: grid;
+  gap: 9px;
+  max-height: 325px;
+  overflow: auto;
+  padding: 5px;
+  margin: 11px -5px -5px;
+}
+.payment-list button {
+  display: grid;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 14px;
+  text-align: left;
+}
+.payment-list button:hover {
+  border-color: #74bfae;
+}
+.payment-list button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: #f0fbf7;
+  color: #08644f;
+}
+.payment-list .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.payment-list .row + .row,
+.payment-bill p,
+.payment-history td p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.payment-list .row + .row b {
+  font-size: 14px;
+  color: #172c31;
+}
+.payment-bill > .row {
+  gap: 12px;
+}
+.payment-bill .room-tag {
+  margin-left: auto;
+}
+.payment-bill > p {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.payment-bill dl div:not(:first-child) {
+  border-top: none;
+}
+.payment-bill dl div:last-child {
+  border-top: 1px dashed #cededb;
+}
+.payment-bill dl div:last-child dt {
+  color: #172c31;
+}
+.payment-bill dd,
+.payment-history td b,
+.payment-amount strong {
+  font-variant-numeric: tabular-nums;
+}
+.payment-bill dl div:last-child dd {
+  font-size: 21px;
+}
+.payment-bill button {
+  margin-top: 14px;
+  width: 100%;
+  justify-content: center;
+}
+.payment-history {
+  margin-top: 18px;
+}
+.payment-history .tools {
+  flex-wrap: wrap;
+}
+.payment-history .field {
+  margin-left: auto;
+  width: min(300px, 100%);
+}
+.payment-history td,
+.payment-history th {
+  padding: 12px 16px;
+}
+.payment-history td button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: clamp(100px, 12vw, 200px);
+  white-space: nowrap;
+}
+.payment-history td b {
+  color: #172c31;
+}
+.payment-dialog .icon {
+  margin-left: auto;
+}
+.payment-dialog i {
+  flex-shrink: 0;
+}
+.payment-amount {
+  text-align: center;
+  background: #f5f8f8;
+  border-radius: 12px;
+  margin: 20px 0;
+  padding: 16px 8px;
+}
+.payment-amount p {
+  margin: 0 0 5px;
+}
+.payment-amount strong {
+  display: block;
+  font-size: clamp(22px, 6vw, 30px);
+}
+.payment-amount small {
+  margin-top: 10px;
+}
+.payment-dialog dl > div {
+  padding: 12px 0;
+  font-size: 13px;
+}
+.payment-dialog dt {
+  flex-shrink: 0;
+}
+.payment-dialog dd {
+  line-height: 1.55;
+}
+.payment-dialog > section > .primary,
+.payment-actions {
+  margin-top: 18px;
+  width: 100%;
+}
+.payment-actions > button:first-child {
+  padding: 10px 16px;
+}
+.payment-actions .primary {
+  flex: 1;
+}
+@media (max-width: 880px) {
+  .payment-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .payment-list > div {
+    max-height: 210px;
+  }
+  .payment-history .tools h2 {
+    width: 100%;
+  }
+  .payment-history .field {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .payment-history select {
+    flex: 1;
+  }
+  .payment-history thead {
+    display: none;
+  }
+  .payment-history table,
+  .payment-history tbody {
+    display: block;
+  }
+  .payment-history tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 14px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .payment-history td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .payment-history td button,
+  .payment-history td button span {
+    max-width: 100%;
+    text-align: left;
+  }
+  .payment-history td:nth-child(n + 4) {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .payment-history td:nth-child(4) {
+    grid-row: 1;
+  }
+  .payment-history td:nth-child(5) {
+    grid-row: 2;
+  }
+  .payment-history td:nth-child(6) {
+    grid-row: 3;
+  }
+  .payment-history td:nth-child(3) {
+    font-size: 12px;
+    align-self: center;
+  }
+}
+@media (max-width: 480px) {
+  .payment-bill .room-tag {
+    margin-left: 0;
+  }
+  .payment-dialog dt {
+    max-width: 38%;
+  }
+  .payment-dialog dl > div {
+    gap: 6px;
+  }
+  .payment-dialog .payment-code {
+    display: grid;
+  }
+  .payment-dialog .payment-code dt {
+    max-width: none;
+  }
+  .payment-dialog .payment-code dd {
+    text-align: left;
+    word-break: break-all;
+  }
+}

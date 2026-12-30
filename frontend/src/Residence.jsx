@@ -207,7 +207,10 @@ function History({ rows, rooms, contracts, reload, go }) {
                 <p>
                   Hợp đồng #{contract.id} · {contract.contract_code}
                 </p>
-                <Billing contract={contract} />
+                <Billing
+                  contract={contract}
+                  onPayment={(id) => go("payments", id)}
+                />
               </>
             )}
             {r.status === "PENDING" && (

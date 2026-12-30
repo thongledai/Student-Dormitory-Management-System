@@ -15,7 +15,29 @@ const states = {
   PAID: "Đã thanh toán",
   CANCELLED: "Đã hủy",
 };
-const date = (value) => value.slice(0, 10).split("-").reverse().join("/");
+export const date = (value) => value.slice(0, 10).split("-").reverse().join("/");
+
+export function InvoiceStatus({ status }) {
+  const color = { UNPAID: "PENDING", PAID: "APPROVED" }[status];
+  return <span className={"room-tag " + (color || "")}>{states[status]}</span>;
+}
+
+export function FeeBreakdown({ invoice }) {
+  return (
+    <dl>
+      {Object.entries(labels).map(([key, label]) => (
+        <div className="row spread" key={key}>
+          <dt>{label}</dt>
+          <dd>{prices.format(invoice[key])}</dd>
+        </div>
+      ))}
+      <div className="row spread">
+        <dt>Tổng cộng</dt>
+        <dd>{prices.format(invoice.total_amount)}</dd>
+      </div>
+    </dl>
+  );
+}
 
 function CreateInvoice({ contract, rows, done }) {
   const min = contract.start_date.slice(0, 7),
@@ -110,7 +132,7 @@ function CreateInvoice({ contract, rows, done }) {
   );
 }
 
-function Bills({ contract, canCreate }) {
+function Bills({ contract, canCreate, onPayment }) {
   const [rows, setRows] = useState(null),
     [error, setError] = useState(""),
     [version, reload] = useState(0);
@@ -162,42 +184,25 @@ function Bills({ contract, canCreate }) {
         <article key={r.id} className="stay-room bill">
           <div className="row spread">
             <h2>Hóa đơn tháng {date(r.billing_month).slice(3)}</h2>
-            <span
-              className={
-                "room-tag " +
-                (r.status === "UNPAID"
-                  ? "PENDING"
-                  : r.status === "PAID"
-                    ? "APPROVED"
-                    : "")
-              }
-            >
-              {states[r.status]}
-            </span>
+            <InvoiceStatus status={r.status} />
           </div>
           <p>
             {r.invoice_code} · Hợp đồng #{r.contract_id}
           </p>
           <p>Hạn thanh toán · {date(r.due_date)}</p>
-          <dl>
-            {Object.entries(labels).map(([key, label]) => (
-              <div className="row spread" key={key}>
-                <dt>{label}</dt>
-                <dd>{prices.format(r[key])}</dd>
-              </div>
-            ))}
-            <div className="row spread">
-              <dt>Tổng cộng</dt>
-              <dd>{prices.format(r.total_amount)}</dd>
-            </div>
-          </dl>
+          <FeeBreakdown invoice={r} />
+          {onPayment && r.status !== "CANCELLED" && (
+            <button className="primary" onClick={() => onPayment(r.id)}>
+              {r.status === "UNPAID" ? "Thanh toán" : "Xem giao dịch"}
+            </button>
+          )}
         </article>
       ))}
     </>
   );
 }
 
-export default function Billing({ contract, canCreate = false }) {
+export default function Billing({ contract, canCreate = false, onPayment }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="billing">
@@ -209,7 +214,7 @@ export default function Billing({ contract, canCreate = false }) {
         <ReceiptText size={17} />
         {open ? "Ẩn hóa đơn" : "Xem hóa đơn"}
       </button>
-      {open && <Bills contract={contract} canCreate={canCreate} />}
+      {open && <Bills {...{ contract, canCreate, onPayment }} />}
     </div>
   );
 }
