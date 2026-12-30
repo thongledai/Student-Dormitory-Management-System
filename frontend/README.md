@@ -38,7 +38,7 @@ Mở http://127.0.0.1:5173 và đăng nhập bằng tài khoản ACTIVE đã t�
 
 Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi muốn gọi trực tiếp API Gateway từ máy cá nhân, đặt `VITE_API_BASE_URL` bằng URL stage (có hoặc không có hậu tố `/api`) trước khi khởi động Vite. Đặt `CORS_ORIGIN` của backend đúng origin của frontend khi gọi chéo tên miền.
 
-[Hướng dẫn chụp minh chứng tích hợp API tuần 4](../evidence/week-04/frontend/README.md)
+[Minh chứng tích hợp và triển khai giao diện tuần 4](../evidence/week-04/README.md#giao-diện-react)
 
 ## Kiểm tra nhanh
 
