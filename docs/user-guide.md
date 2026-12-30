@@ -20,6 +20,7 @@
    - [Đơn giá](#410-quản-lý-đơn-giá-điện-nước) · [Chỉ số](#411-ghi-chỉ-số-điện-nước) · [Phân bổ](#412-phân-bổ-chi-phí-theo-hợp-đồng) · [Hóa đơn](#413-lập-sửa-và-hủy-hóa-đơn) · [Đối soát](#414-đối-soát-thanh-toán)
    - [Xử lý bảo trì](#415-tiếp-nhận-và-xử-lý-bảo-trì) · [Kiểm tra kết nối](#416-kiểm-tra-kết-nối-hệ-thống)
 5. [Xử lý lỗi thường gặp](#5-xử-lý-lỗi-thường-gặp)
+   - [Đăng nhập và quyền truy cập](#51-đăng-nhập-và-quyền-truy-cập) · [Hồ sơ và nghiệp vụ](#52-hồ-sơ-phòng-ở-và-nghiệp-vụ-quản-lý) · [Thanh toán gián đoạn](#53-thanh-toán-bị-gián-đoạn) · [Kết nối](#54-kết-nối-và-phản-hồi-của-hệ-thống)
 6. [Lưu ý khi sử dụng](#6-lưu-ý-khi-sử-dụng)
 
 ## 1. Giới thiệu và phân quyền
@@ -70,10 +71,10 @@ Sinh viên được đưa đến **Trang chủ**. Quản trị viên và nhân v
 
 ### 2.2 Xem và cập nhật thông tin cá nhân
 
-1. Sau khi đăng nhập, chọn **Thông tin cá nhân** ở thanh bên hoặc nhấn tên, ảnh đại diện ở góc trên bên phải rồi chọn **Thông tin cá nhân**.
+1. Sau khi đăng nhập, chọn **Thông tin cá nhân** ở thanh bên hoặc nhấn tên hoặc ảnh đại diện ở góc trên bên phải rồi chọn **Thông tin cá nhân**.
 2. Kiểm tra họ tên, vai trò, email và thông tin liên hệ. Sinh viên có thể xem thêm mã sinh viên, khoa, lớp và phòng nếu đã có dữ liệu.
 3. Chọn **Chỉnh sửa**, sửa **Họ tên** hoặc **Điện thoại**, rồi chọn **Lưu thông tin**. Nếu đã có số điện thoại, hãy nhập số thay thế khi cần đổi.
-4. Khi thấy **Đã lưu thay đổi.**, kiểm tra lại thông tin vừa cập nhật.
+4. Khi thấy thông báo “Đã lưu thay đổi.”, kiểm tra lại thông tin vừa cập nhật.
 
 Ô **Email** bị khóa khi tự sửa. Liên hệ quản trị viên nếu cần đổi email. Với mã sinh viên, khoa, lớp hoặc thông tin liên hệ khẩn cấp, đề nghị ban quản lý sửa trong **Sinh viên**.
 
@@ -200,7 +201,7 @@ Bạn có thể chọn **Xem giao dịch** ngay trong hóa đơn đã trả. N�
 **Gửi yêu cầu.** Sau khi ban quản lý xác nhận nhận phòng, bạn có thể báo sự cố thuộc vị trí đang ở.
 
 1. Mở **Bảo trì → Thêm yêu cầu bảo trì**. Trong cửa sổ **Gửi yêu cầu bảo trì**, chọn **Vị trí** là khu vực chung của tòa nhà, phòng hoặc giường của mình.
-2. Chọn **Hạng mục** gồm **Điện**, **Nước**, **Internet**, **Nội thất** hoặc **Khác**. Nhập **Tiêu đề** và **Mô tả**, nêu rõ vị trí, thiết bị và hiện tượng gặp phải.
+2. Chọn một **Hạng mục** trong danh sách **Điện**, **Nước**, **Internet**, **Nội thất** hoặc **Khác**. Nhập **Tiêu đề** và **Mô tả**, nêu rõ vị trí, thiết bị và hiện tượng gặp phải.
 3. Nhấn **Gửi yêu cầu**. Kiểm tra số phiếu, vị trí và trạng thái **Mới tạo** trong danh sách.
 
 ![Danh sách bảo trì của sinh viên sau khi báo hỏng đèn](../evidence/week-04/frontend/20-student-maintenance-request.jpg)
@@ -228,7 +229,7 @@ Các mục trong phần này dùng cho **ADMIN** và **STAFF**, trừ thao tác 
 Mở **Tổng quan** sau khi đăng nhập để kiểm tra sức chứa hiện tại và số lượt nhận phòng theo thời gian.
 
 1. Đọc bốn chỉ số **Sinh viên lưu trú**, **Tổng số phòng**, **Chỗ có thể đăng ký** và **Tỷ lệ lấp đầy**. Tỷ lệ lấp đầy tính bằng số người đang ở chia cho tổng sức chứa của tất cả các phòng. Người mới giữ chỗ chưa được tính là đang ở.
-2. Tại **Lượt nhận phòng**, chọn năm hiện tại hoặc một trong năm năm trước. Đưa chuột lên từng tháng để đọc số lượt thực tế. Bộ chọn năm chỉ thay đổi biểu đồ này.
+2. Tại **Lượt nhận phòng**, chọn năm hiện tại hoặc một trong 5 năm trước. Đưa chuột lên từng tháng để đọc số lượt thực tế. Bộ chọn năm chỉ thay đổi biểu đồ này.
 3. Xem **Trạng thái phòng** để phân biệt số phòng **Hết chỗ**, **Còn chỗ** và **Tạm ngưng**. Muốn biết còn bao nhiêu giường, xem mục [kiểm tra chỗ trống](#46-kiểm-tra-tình-trạng-phòng-và-chỗ-trống).
 4. Trong **Sinh viên gần đây**, nhấn tên để xem hồ sơ hoặc **Xem tất cả** để mở danh sách **Sinh viên**.
 
@@ -245,7 +246,7 @@ Mở **Tổng quan** sau khi đăng nhập để kiểm tra sức chứa hiện 
 3. Nhập **Mật khẩu ban đầu** từ 12 đến 128 ký tự. Chọn **Lưu thông tin** rồi kiểm tra vai trò và trạng thái **Hoạt động** trong bảng.
 4. Bàn giao thông tin đăng nhập qua kênh riêng. Với tài khoản sinh viên, tiếp tục [tạo hồ sơ](#44-quản-lý-hồ-sơ-sinh-viên).
 
-**Thay đổi thông tin hoặc quyền.** Tại dòng tài khoản khác, nhấn biểu tượng bút **Chỉnh sửa**, sửa thông tin hoặc chọn lại **Vai trò**, sau đó nhấn **Lưu thông tin**. Kiểm tra vai trò mới trong bảng và đề nghị người dùng đăng nhập lại.
+**Thay đổi thông tin hoặc quyền.** Tại dòng tài khoản khác, nhấn biểu tượng bút **Chỉnh sửa**, sửa thông tin hoặc chọn lại **Vai trò**, sau đó nhấn **Lưu thông tin**. Kiểm tra vai trò mới trong bảng. Khi ADMIN cập nhật tài khoản của người khác, các phiên cũ của tài khoản đó bị thu hồi. Đề nghị người dùng đăng nhập lại.
 
 Không thể tự đổi vai trò, tự khóa tài khoản hoặc chuyển tài khoản đã gắn hồ sơ sinh viên sang vai trò khác. Ô **Mật khẩu ban đầu** chỉ xuất hiện khi tạo mới.
 
@@ -326,7 +327,7 @@ Nếu số chỗ thấp hơn dự kiến, kiểm tra cả trạng thái tòa, ph
 Áp dụng khi sinh viên đã có hồ sơ, chưa có đơn chờ, chưa giữ chỗ và chưa ở theo hợp đồng hiện hành.
 
 1. Mở **Duyệt lưu trú → Đăng ký hộ**. Chọn **Sinh viên** theo MSSV và họ tên.
-2. Chọn **Phòng** trong danh sách còn chỗ phù hợp. Nhập **Ngày bắt đầu**, **Ngày kết thúc** muộn hơn ngày bắt đầu và **Ghi chú** nếu cần.
+2. Chọn **Phòng** trong danh sách còn chỗ phù hợp. Chọn **Ngày bắt đầu** và **Ngày kết thúc**. Ngày kết thúc phải sau ngày bắt đầu. Điền **Ghi chú** nếu cần.
 3. Chọn **Gửi đơn**. Kiểm tra thẻ đơn vừa tạo ở trạng thái **Chờ duyệt**. Việc đăng ký hộ vẫn cần bước xét duyệt.
 
 ### 4.8 Duyệt đơn và phân giường
@@ -341,7 +342,7 @@ Nếu số chỗ thấp hơn dự kiến, kiểm tra cả trạng thái tòa, ph
 | Từ chối | Chọn **Từ chối đơn**, nhập **Lý do từ chối** từ 1 đến 500 ký tự rồi nhấn **Xác nhận**. | Đơn **Bị từ chối**. Sinh viên xem được lý do. |
 | Dừng xử lý | Chọn **Hủy đơn → Xác nhận**. | Đơn **Đã hủy**, không thể duyệt lại. |
 
-Nếu hết giường khi duyệt, đơn vẫn chờ xử lý. Chỉ khi thấy **Đơn đã duyệt chưa có hợp đồng.** mới dùng **Tạo hợp đồng → Xác nhận** để hệ thống kiểm tra chỗ và tạo hợp đồng còn thiếu.
+Nếu hết giường khi duyệt, đơn vẫn chờ xử lý. Chỉ khi thấy thông báo “Đơn đã duyệt chưa có hợp đồng.” mới dùng **Tạo hợp đồng → Xác nhận** để hệ thống kiểm tra chỗ và tạo hợp đồng còn thiếu.
 
 ![Đơn đã duyệt cùng giường được phân và hợp đồng giữ chỗ](../evidence/week-03/frontend/10-react-registration-approval.png)
 
@@ -377,7 +378,7 @@ Thiết lập đơn giá trước khi ghi chỉ số của từng dịch vụ. A
 2. Chọn **Thêm đơn giá**. Chọn **Dịch vụ**, **Hiệu lực từ tháng** và nhập **Đơn giá** không âm theo đồng/kWh với điện hoặc đồng/m³ với nước. Có thể nhập tối đa hai chữ số thập phân.
 3. Nhấn **Lưu thay đổi**. Kiểm tra dịch vụ, tháng và giá trên dòng mới. Giá áp dụng từ ngày đầu tháng đã chọn đến khi có mức mới của cùng dịch vụ.
 
-Để sửa giá, chọn **Chỉnh sửa** rồi **Lưu thay đổi**. Dịch vụ và tháng hiệu lực không sửa được. Nếu đổi giá cho kỳ tiếp theo, hãy thêm mốc mới. Chỉ ADMIN có thể chọn **Xóa → Xác nhận xóa** với đơn giá chưa bị ràng buộc bởi chỉ số đã ghi.
+Để sửa giá, chọn **Chỉnh sửa** rồi **Lưu thay đổi**. Dịch vụ và tháng hiệu lực không sửa được. Nếu đổi giá cho kỳ tiếp theo, hãy thêm mốc mới. Không thêm mốc làm thay đổi giá áp dụng cho chỉ số đã ghi. Chỉ ADMIN có thể chọn **Xóa → Xác nhận xóa** với đơn giá chưa bị ràng buộc bởi chỉ số đã ghi.
 
 ![Danh sách đơn giá điện áp dụng từ tháng 12 năm 2026](../evidence/week-04/frontend/16c-electricity-and-water-rates.jpg)
 
@@ -398,14 +399,14 @@ Khi chưa phân bổ, dùng **Chỉnh sửa → Lưu thay đổi** để sửa h
 
 ![Bảng chỉ số điện có cột tiêu thụ, thành tiền và nút Phân bổ](../evidence/week-04/frontend/17c-electricity-readings.jpg)
 
-*Hình 21. Phòng 409 sử dụng 50 kWh trong tháng 12/2026, tương ứng 100.000 đồng tiền điện.*
+*Hình 21. Ở cột Tiêu thụ, 50.000 kWh là 50 kWh với ba chữ số thập phân. Tiền điện phòng 409 bằng 50 × 2.000 = 100.000 đồng.*
 
 ### 4.12 Phân bổ chi phí theo hợp đồng
 
-Dùng khi đã ghi chỉ số và có hợp đồng của đúng phòng, có thời hạn và thời gian ở thực tế trùng với kỳ tính phí. Hợp đồng đang ở hoặc đã kết thúc có thể đủ điều kiện. Hợp đồng chỉ giữ chỗ chưa được tính.
+Sau khi ghi chỉ số, hãy chia tiền cho các hợp đồng của đúng phòng. Cả thời hạn hợp đồng và thời gian ở thực tế đều phải có phần giao với tháng tính phí. Hợp đồng đang ở hoặc đã kết thúc có thể đủ điều kiện. Hợp đồng chỉ giữ chỗ chưa được tính.
 
 1. Tại **Điện nước → Chỉ số và phân bổ**, chọn **Phân bổ** trên dòng đúng phòng, tháng và dịch vụ.
-2. Đối chiếu tổng tiền phòng phải chia và danh sách hợp đồng. Chọn **Chia đều** hoặc nhập số tiền nguyên theo đồng cho từng hợp đồng. Nhập **0** cho hợp đồng không chịu phí.
+2. Đối chiếu tổng tiền điện hoặc nước của phòng và danh sách hợp đồng. Chọn **Chia đều** hoặc nhập số tiền nguyên theo đồng cho từng hợp đồng. Nhập **0** cho hợp đồng không chịu phí.
 3. Kiểm tra **Đã chia** và **Chênh lệch**. Khi chênh lệch bằng 0 và mọi dòng đều có giá trị, chọn **Lưu phân bổ**. Nếu đã chia trước đó, nút là **Cập nhật phân bổ**.
 4. Trong **Đã lưu phân bổ**, kiểm tra số tiền từng hợp đồng rồi nhấn **Hoàn tất**. Mở lại hóa đơn đúng kỳ để đối chiếu khoản điện hoặc nước.
 
@@ -435,7 +436,7 @@ Dùng khi đã ghi chỉ số và có hợp đồng của đúng phòng, có th�
 | Sửa hạn hoặc số tiền | Chọn **Sửa hóa đơn**, cập nhật hạn hoặc các khoản phí, chọn **Lưu thay đổi**. | Hệ thống tính lại tổng. Tiền điện và nước phải khớp phần đã phân bổ. |
 | Ngừng thu hóa đơn | Chọn **Hủy hóa đơn**, kiểm tra lại mã và kỳ rồi nhấn **Xác nhận hủy**. | Hóa đơn chuyển sang **Đã hủy**. Sinh viên không thể thanh toán và ban quản lý không thể lập lại cùng kỳ. |
 
-Nếu chỉ sai số tiền, ưu tiên sửa hóa đơn. Không hủy để lập lại cho cùng tháng.
+Nếu chỉ sai số tiền, hãy sửa hóa đơn để giữ nguyên kỳ thu.
 
 ![Cảnh báo khi chọn lại kỳ hóa đơn đã tồn tại](../evidence/week-03/frontend/14-react-duplicate-invoice-validation.png)
 
@@ -478,7 +479,7 @@ Chỉ ADMIN có thể dùng **Xóa → Xác nhận xóa** nếu dữ liệu cho 
 
 ### 4.16 Kiểm tra kết nối hệ thống
 
-Khi cần xác định website có liên lạc được với máy chủ và cơ sở dữ liệu hay không, ADMIN hoặc STAFF thực hiện như sau.
+ADMIN và STAFF có thể kiểm tra kết nối khi website mở được nhưng dữ liệu không tải.
 
 1. Mở **Thông tin cá nhân → Kiểm tra kết nối**.
 2. Trong cửa sổ **Kết nối hệ thống**, kiểm tra **Ứng dụng**, **Phiên bản**, **API** và **Cơ sở dữ liệu**.
@@ -489,3 +490,69 @@ Khi cần xác định website có liên lạc được với máy chủ và cơ
 *Hình 27. Cửa sổ Kết nối hệ thống trên bản SDMS triển khai trực tuyến.*
 
 [Trở về mục lục](#mục-lục)
+
+## 5. Xử lý lỗi thường gặp
+
+Nếu thao tác lưu, duyệt hoặc thanh toán bị ngắt giữa chừng, hãy kiểm tra bản ghi trước khi làm lại. Mất phản hồi trên màn hình chưa đủ để kết luận thao tác thất bại.
+
+### 5.1 Đăng nhập và quyền truy cập
+
+| Dấu hiệu | Cách xử lý |
+|---|---|
+| **Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.** | Kiểm tra email, Caps Lock, bộ gõ và mật khẩu vừa đổi. Thông báo này dùng chung cho nhiều nguyên nhân. Nếu vẫn không vào được, nhờ ADMIN kiểm tra trạng thái. |
+| ADMIN xác nhận tài khoản **Đã khóa** | Đề nghị ADMIN [mở khóa](#43-khóa-và-mở-khóa-tài-khoản). Đăng nhập lại sau khi tài khoản trở về **Hoạt động**. |
+| **Phiên đã hết hạn** hoặc phiên bị thu hồi | Đăng nhập lại. Nếu vừa đổi mật khẩu, dùng mật khẩu mới. Nếu vừa được đổi vai trò, kiểm tra lại menu. |
+| **Bạn không có quyền thực hiện thao tác này.** hoặc thiếu mục trên menu | Kiểm tra vai trò và [bảng phân quyền](#quyền-trên-giao-diện). Nếu vai trò chưa đúng, liên hệ ADMIN. |
+| Không đổi được mật khẩu | Kiểm tra mật khẩu hiện tại, độ dài mật khẩu mới và hai lần nhập. Mật khẩu mới phải khác mật khẩu đang dùng. |
+| Không thấy tài khoản khi thêm sinh viên | Kiểm tra tài khoản có vai trò **Sinh viên**, đang hoạt động và chưa gắn với hồ sơ nào. Tìm lại MSSV trong **Sinh viên** trước khi tạo mới. |
+
+### 5.2 Hồ sơ, phòng ở và nghiệp vụ quản lý
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Không lưu được tài khoản hoặc hồ sơ | Kiểm tra email, MSSV trùng, ngày sinh và trường bắt buộc. Nếu đã có hợp đồng giữ chỗ hoặc đang ở, giữ nguyên giới tính và nhờ ban quản lý kiểm tra hồ sơ. |
+| **Đăng ký** bị mờ, **Không phù hợp giới tính** hoặc **Không nhận đăng ký** | Đọc cảnh báo đầu trang. Kiểm tra hồ sơ, đơn chờ và hợp đồng hiện tại. Nếu phòng không phù hợp, chọn phòng khác. |
+| Phòng hết chỗ hoặc không còn giường trống | Nhấn **Làm mới** và lọc **Chỉ phòng còn chỗ**. Nếu đang có đơn chờ, kiểm tra đơn trước khi đăng ký phòng khác. Ban quản lý kiểm tra [giường hoạt động và chỗ đã giữ](#46-kiểm-tra-tình-trạng-phòng-và-chỗ-trống). |
+| Đơn đã xử lý hoặc trạng thái hợp đồng đã thay đổi | Nhấn **Làm mới**, mở lại **Chi tiết lưu trú** rồi dùng thao tác còn phù hợp. Chỉ nhận phòng từ hợp đồng đã giữ chỗ và chỉ trả phòng từ hợp đồng đang lưu trú. |
+| Không thêm được giường hoặc không giảm được sức chứa | Đếm cả giường bảo trì và ngừng sử dụng. Số giường đã tạo không được vượt sức chứa. Không ngừng sử dụng giường đang ở hoặc đã giữ chỗ. |
+| Không lưu hoặc xóa được bản ghi | Kiểm tra mã tòa, tên loại phòng, số phòng trong tòa, số giường trong phòng và dữ liệu đang liên kết. Chọn **Làm mới** nếu người khác vừa cập nhật. |
+| Không ghi được chỉ số | Kiểm tra đơn giá hiệu lực, phòng, dịch vụ, kỳ đã ghi và tính liên tục với kỳ trước, kỳ sau. Chỉ số đã phân bổ không thể sửa hoặc xóa. |
+| Không lưu được phân bổ | Kiểm tra thời gian nhận, trả phòng và kỳ hợp đồng. Điền đủ từng phần để chênh lệch bằng 0. Nếu dữ liệu vừa đổi, đóng và mở lại **Phân bổ**. Không thể thay đổi phí trên hóa đơn đã trả, đang thanh toán hoặc làm tổng tiền về 0. |
+| Không thể lập, sửa hoặc hủy hóa đơn | Kiểm tra đã nhận phòng, tháng hợp đồng, hạn thanh toán, số tiền và phần điện nước đã chia. Nếu trùng tháng, mở hóa đơn hiện có. Nếu đang thanh toán, đối soát trước khi xử lý tiếp. |
+| Không gửi được yêu cầu bảo trì | Kiểm tra hợp đồng **Đang lưu trú**, chọn vị trí thuộc hợp đồng và nhập đủ tiêu đề, mô tả. Nếu vừa nhận phòng, mở lại **Bảo trì** để cập nhật. |
+| Không cập nhật được phiếu | Kiểm tra người xử lý có vai trò ADMIN hoặc STAFF và giường, hợp đồng thuộc đúng phòng. Phiếu **Đã đóng** không thể chuyển lại sang trạng thái khác. |
+
+### 5.3 Thanh toán bị gián đoạn
+
+**Giữ nguyên thẻ trình duyệt đang thanh toán.** Nếu mất mạng hoặc hết thời gian chờ, kết nối lại rồi xử lý theo tình trạng trên màn hình.
+
+| Tình trạng | Thao tác an toàn |
+|---|---|
+| Cửa sổ xác nhận báo lỗi tạm thời và còn nút **Thử lại** | Nhấn **Thử lại** một lần ngay trong cửa sổ đó. Với lỗi mất phản hồi, hệ thống dùng lại mã yêu cầu cũ để kiểm tra giao dịch đã ghi. |
+| Đã đóng cửa sổ hoặc phải đăng nhập lại | Vào **Thanh toán → Làm mới**. Tìm mã hóa đơn trong **Lịch sử giao dịch** và đối chiếu cả trạng thái hóa đơn lẫn giao dịch. |
+| **Đã thanh toán** hoặc đã có giao dịch **Thành công** | Chọn **Xem giao dịch**, kiểm tra mã và số tiền. Không gửi lại. Nếu hai trạng thái không khớp, nhờ ban quản lý đối soát. |
+| **Đang xử lý** hoặc báo giao dịch trùng | Không tạo giao dịch mới. Làm mới lịch sử và cung cấp mã hóa đơn cho ban quản lý nếu trạng thái chưa rõ. |
+| **Thất bại** hoặc không có giao dịch sau khi làm mới | Chỉ thanh toán lại nếu hóa đơn vẫn **Chưa thanh toán**, số tiền đúng, không có giao dịch thành công hay đang xử lý và nút **Thanh toán** còn hiện. |
+| Hóa đơn thay đổi hoặc **Đã hủy** | Đóng cửa sổ, tải lại hóa đơn và kiểm tra với ban quản lý. Hóa đơn đã hủy không thanh toán được. |
+
+### 5.4 Kết nối và phản hồi của hệ thống
+
+| Thông báo hoặc dấu hiệu | Cách xử lý |
+|---|---|
+| **Không nhận được phản hồi từ API** | Kiểm tra Internet và [địa chỉ website](https://dev.d36u7u9egxngnr.amplifyapp.com). Nếu trang đăng nhập mở được nhưng các danh sách không tải, báo ban quản lý kiểm tra kết nối. |
+| **Máy chủ phản hồi chậm** | Giao diện dừng chờ sau khoảng 20 giây. Chờ mạng ổn định, kiểm tra danh sách trước khi gửi lại. Với thanh toán, làm theo [mục 5.3](#53-thanh-toán-bị-gián-đoạn). |
+| **Không kết nối được cơ sở dữ liệu.** | Tạm dừng ghi dữ liệu. ADMIN hoặc STAFF dùng [Kiểm tra kết nối](#416-kiểm-tra-kết-nối-hệ-thống) nếu còn truy cập được. Báo người phụ trách vận hành nếu lỗi kéo dài hoặc không đăng nhập được. |
+| Máy chủ gặp lỗi, phản hồi sai định dạng hoặc không có dữ liệu trả về | Chọn **Thử lại** khi tải danh sách. Nếu vẫn lỗi, ghi nhận thời điểm, tên màn hình, thao tác và thông báo để báo người phụ trách. |
+| **Không tìm thấy dữ liệu.** hoặc danh sách trống | Bỏ điều kiện tìm kiếm, đặt lại bộ lọc và làm mới. Kiểm tra đúng tài khoản, mã hồ sơ và phạm vi dữ liệu được phép xem. |
+
+[Trở về mục lục](#mục-lục)
+
+## 6. Lưu ý khi sử dụng
+
+- **Bảo vệ tài khoản.** Dùng mật khẩu riêng, đổi mật khẩu ban đầu sau khi nhận tài khoản và đăng xuất trên máy dùng chung. Không gửi mật khẩu hay dữ liệu phiên cho người hỗ trợ.
+- **Bảo vệ thông tin cá nhân.** Dùng dữ liệu giả lập khi thực hành. Khi báo lỗi, chỉ cung cấp thông tin cần đối chiếu qua kênh riêng. Che email, số điện thoại, địa chỉ và thông tin cá nhân trên ảnh chụp.
+- **Thanh toán mô phỏng.** SDMS không yêu cầu thông tin ngân hàng, không hỗ trợ trả từng phần, hoàn tiền hay sửa, xóa giao dịch. Kết quả chỉ có giá trị trong hệ thống thực hành.
+- **Phạm vi giao diện.** Người dùng chưa thể tự tạo tài khoản, tự khôi phục mật khẩu đã quên, chọn đích danh giường khi đăng ký hay đính kèm ảnh vào phiếu bảo trì. Liên hệ ban quản lý khi cần hỗ trợ.
+- **Cập nhật dữ liệu.** Khi nhiều người cùng thao tác, dùng **Làm mới** hoặc mở lại mục tương ứng trước khi xác nhận. Website có thể hiển thị màn hình đăng nhập ngay cả khi dịch vụ xử lý phía sau tạm thời không sẵn sàng.
+
+[Trở về mục lục](#mục-lục) · [Về trang giới thiệu dự án](../README.md)
