@@ -1,6 +1,6 @@
 # Minh chứng thực hiện tuần 4 · Frontend
 
-36 ảnh minh chứng tích hợp giao diện React với API trên AWS. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
+43 ảnh minh chứng việc tích hợp giao diện React với API và triển khai giao diện trên AWS Amplify. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
 
 ## Công việc và kết quả chính
 
@@ -9,6 +9,7 @@
 - **Hồ sơ sinh viên** — Nhập thông tin sinh viên và kiểm tra kết quả tạo hồ sơ.
 - **Điện nước và hóa đơn** — Thiết lập đơn giá, ghi chỉ số điện, phân bổ chi phí theo hợp đồng và kiểm tra hóa đơn sau khi cập nhật.
 - **Bảo trì và lưu trú** — Theo dõi yêu cầu từ lúc sinh viên gửi đến khi nhận kết quả, kiểm tra đăng nhập sau khi đổi mật khẩu và xác nhận trả phòng.
+- **Triển khai trên AWS Amplify** — Kiểm tra trang đăng nhập, yêu cầu API từ bảng điều khiển và kết nối của backend với Amazon RDS.
 
 ## Thanh toán giả lập và đối soát
 
@@ -70,3 +71,15 @@
 | Sinh viên xem kết quả xử lý bảo trì | [`22-student-maintenance-result.jpg`](22-student-maintenance-result.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 | Màn hình đăng nhập sau khi đổi mật khẩu | [`23-login-after-password-change.jpg`](23-login-after-password-change.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 | Xác nhận trả phòng và kết thúc hợp đồng lưu trú | [`24-checkout-and-contract-termination.jpg`](24-checkout-and-contract-termination.jpg) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+
+## Triển khai giao diện trên AWS Amplify
+
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Kiểm tra kết quả triển khai trên AWS Amplify | [`25-amplify-verify.png`](25-amplify-verify.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Thông tin ứng dụng trên AWS Amplify | [`26-amplify-app.png`](26-amplify-app.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Trạng thái triển khai giao diện React | [`27-amplify-deployment.png`](27-amplify-deployment.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Quy tắc viết lại đường dẫn trên Amplify | [`28-amplify-rewrites.png`](28-amplify-rewrites.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Trang đăng nhập trên tên miền Amplify | [`29-frontend-online-login.png`](29-frontend-online-login.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Yêu cầu API từ bảng điều khiển trực tuyến | [`30-frontend-online-dashboard-api.png`](30-frontend-online-dashboard-api.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
+| Kiểm tra trạng thái API và kết nối Amazon RDS | [`31-frontend-online-api-health.png`](31-frontend-online-api-health.png) | [`e5c9797`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/e5c9797c3069c541fa20f77add0aa790e41a9a38) |
