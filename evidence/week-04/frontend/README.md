@@ -1,15 +1,14 @@
 # Minh chứng thực hiện tuần 4 · Frontend
 
-34 ảnh minh chứng tích hợp giao diện React với API trên AWS. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
+36 ảnh minh chứng tích hợp giao diện React với API trên AWS. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
 
 ## Công việc và kết quả chính
 
 - **Thanh toán giả lập** — Theo dõi hóa đơn từ lúc chưa thanh toán đến khi ghi nhận giao dịch và đối soát trên Amazon RDS.
 - **Kết nối và cơ sở vật chất** — API báo `UP`, cơ sở dữ liệu báo `CONNECTED`. Bộ ảnh ghi lại thao tác quản lý tòa nhà, loại phòng, phòng, giường và thống kê chỗ trống.
+- **Hồ sơ sinh viên** — Nhập thông tin sinh viên và kiểm tra kết quả tạo hồ sơ.
 - **Điện nước và hóa đơn** — Thiết lập đơn giá, ghi chỉ số điện, phân bổ chi phí theo hợp đồng và kiểm tra hóa đơn sau khi cập nhật.
 - **Bảo trì và lưu trú** — Theo dõi yêu cầu từ lúc sinh viên gửi đến khi nhận kết quả, kiểm tra đăng nhập sau khi đổi mật khẩu và xác nhận trả phòng.
-
-**Mục 15** chưa có ảnh minh chứng tạo hồ sơ sinh viên và liên kết tài khoản.
 
 ## Thanh toán giả lập và đối soát
 
@@ -41,6 +40,13 @@
 | Danh sách giường trong phòng | [`13b-bed-added-to-room.png`](13b-bed-added-to-room.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 | Thống kê tình trạng phòng và số chỗ trống | [`14a-room-status-and-vacancies.png`](14a-room-status-and-vacancies.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
 | Đối chiếu số chỗ trống sau khi thêm giường | [`14b-room-status-and-vacancies.png`](14b-room-status-and-vacancies.png) | [`495ddd7`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/495ddd7ca5fe5574409e8644d37a23adf98132fc) |
+
+## Tạo hồ sơ sinh viên
+
+| Nội dung | Đường dẫn ảnh | Commit |
+|---|---|---|
+| Nhập thông tin sinh viên | [`15a-add-student-form.png`](15a-add-student-form.png) | [`16dccb1`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/16dccb192307d352e2d5ad1c2fd174c441e88b8e) |
+| Kết quả tạo hồ sơ sinh viên | [`15b-student-created.png`](15b-student-created.png) | [`16dccb1`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/16dccb192307d352e2d5ad1c2fd174c441e88b8e) |
 
 ## Điện nước và hóa đơn
 
