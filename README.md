@@ -4,6 +4,8 @@
 
 [Truy cập SDMS trên AWS Amplify](https://dev.d36u7u9egxngnr.amplifyapp.com) · [Hướng dẫn sử dụng hệ thống](docs/user-guide.md)
 
+**Hướng dẫn theo vai trò** · [Quản trị viên (ADMIN)](docs/user-guide-admin.md) · [Nhân viên (STAFF)](docs/user-guide-staff.md) · [Sinh viên (STUDENT)](docs/user-guide-student.md)
+
 [Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 1](docs/reports/week-01.md) · [Báo cáo tuần 2](docs/reports/week-02.md) · [Báo cáo tuần 3](docs/reports/week-03.md)
 
 | Sinh viên thực hiện | MSSV     |
