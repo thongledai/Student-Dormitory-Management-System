@@ -3,6 +3,9 @@ import Editor from "./Editor";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Building2,
+  Droplets,
+  Wrench,
   LayoutDashboard,
   Users,
   GraduationCap,
@@ -34,9 +37,14 @@ import "./style.css";
 import { roles } from "./data";
 import Campus from "./Campus";
 import Dashboard from "./Dashboard";
+import { Load } from "./Operations";
+import Facilities from "./Facilities";
+import Maintenance from "./Maintenance";
+import ProfileActions from "./ProfileActions";
+import Utilities from "./Utilities";
 import Review from "./Review";
-import Residence from "./Residence";
 import Payments from "./Payments";
+import Residence from "./Residence";
 import { Brand, Avatar } from "./shared";
 
 const pages = {
@@ -46,8 +54,11 @@ const pages = {
   home: ["Trang chủ", House],
   rooms: ["Tra cứu phòng", BedDouble],
   registrations: ["Đơn đăng ký", FileText],
-  review: ["Duyệt lưu trú", ClipboardCheck],
   payments: ["Thanh toán", Wallet],
+  review: ["Duyệt lưu trú", ClipboardCheck],
+  facilities: ["Cơ sở vật chất", Building2],
+  utilities: ["Điện nước", Droplets],
+  maintenance: ["Bảo trì", Wrench],
   profile: ["Thông tin cá nhân", UserRound],
 };
 function Login({ start, busy, error }) {
@@ -327,6 +338,11 @@ function Details({ p }) {
           ["Email", p.email],
           ["Điện thoại", p.phone],
           ["Mã sinh viên", p.code],
+          ["Giới tính", { MALE: "Nam", FEMALE: "Nữ", OTHER: "Khác" }[p.gender]],
+          ["Ngày sinh", p.date_of_birth?.split("-").reverse().join("/")],
+          ["Địa chỉ", p.address],
+          ["Liên hệ khẩn cấp", p.emergency_name],
+          ["Số liên hệ", p.emergency_phone],
           ["Khoa", p.faculty],
           ["Lớp", p.class_name],
           ["Phòng", p.room],
@@ -516,9 +532,9 @@ function Workspace({ account, setAccount }) {
     setModal(value);
   }
   function go(k, billId = null) {
+    setInvoiceId(billId);
     setLoading(true);
     setPage(k);
-    setInvoiceId(billId);
     open(false);
     setPanel("");
     show(null);
@@ -560,7 +576,7 @@ function Workspace({ account, setAccount }) {
           page === "accounts" ? "users" : "students",
         );
         if (current) setPeople(rows);
-      } else if (!["rooms", "registrations", "review", "payments"].includes(page)) {
+      } else if (["home", "profile"].includes(page)) {
         const row = await request("auth/me");
         const student =
           row.role === "STUDENT"
@@ -637,10 +653,25 @@ function Workspace({ account, setAccount }) {
         <nav>
           <b>MENU CHÍNH</b>
           {(admin
-            ? ["dashboard", "accounts", "students", "review"]
+            ? [
+                "dashboard",
+                "accounts",
+                "students",
+                "review",
+                "facilities",
+                "utilities",
+                "maintenance",
+              ]
             : staff
-              ? ["dashboard", "students"]
-              : ["home", "rooms", "registrations"]
+              ? [
+                  "dashboard",
+                  "students",
+                  "review",
+                  "facilities",
+                  "utilities",
+                  "maintenance",
+                ]
+              : ["home", "rooms", "registrations", "maintenance"]
           ).map(nav)}
           {nav("payments")}
           <b>CÁ NHÂN</b>
@@ -731,7 +762,14 @@ function Workspace({ account, setAccount }) {
                 account.role === "STUDENT" && (
                   <Residence key={page} page={page} go={go} />
                 )}
-              {page === "review" && admin && <Review />}
+              {page === "review" && (admin || staff) && <Review />}
+              {page === "facilities" && (admin || staff) && (
+                <Facilities admin={admin} />
+              )}
+              {page === "utilities" && (admin || staff) && (
+                <Utilities admin={admin} />
+              )}
+              {page === "maintenance" && <Maintenance account={account} />}
               {page === "payments" && (
                 <Payments account={account} invoiceId={invoiceId} />
               )}
@@ -746,6 +784,7 @@ function Workspace({ account, setAccount }) {
                   </div>
                   <section className="profile">
                     <Details p={me} />
+                    <ProfileActions manager={admin || staff} />
                   </section>
                 </>
               )}
@@ -798,7 +837,16 @@ function Workspace({ account, setAccount }) {
               </button>
             </div>
             {modal.type === "view" ? (
-              <Details p={draft} />
+              <Load
+                key={draft.id}
+                load={() =>
+                  request(
+                    (page === "accounts" ? "users/" : "students/") + draft.id,
+                  )
+                }
+              >
+                {(row) => <Details p={person(row)} />}
+              </Load>
             ) : modal.type === "lock" ? (
               <>
                 <p className="question">

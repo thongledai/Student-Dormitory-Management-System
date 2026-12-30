@@ -32,6 +32,12 @@ export default function Editor({ draft, students, own, busy, save }) {
       )
         delete data[k];
     }
+    if (
+      students &&
+      data.date_of_birth &&
+      data.date_of_birth >= new Date().toISOString().slice(0, 10)
+    )
+      return setError("Ngày sinh phải trước ngày hiện tại.");
     if (data.user_id) data.user_id = Number(data.user_id);
     if (!creating && data.role === draft.role) delete data.role;
     if (!creating && draft.phone && !students && !data.phone)
@@ -103,6 +109,32 @@ export default function Editor({ draft, students, own, busy, save }) {
               required={!!draft.class_name}
             />
           </label>
+          <label>
+            Ngày sinh
+            <input
+              type="date"
+              name="date_of_birth"
+              defaultValue={draft.date_of_birth || ""}
+              required={!!draft.date_of_birth}
+            />
+          </label>
+          {[
+            ["address", "Địa chỉ", 255],
+            ["emergency_name", "Người liên hệ khẩn cấp", 150],
+            ["emergency_phone", "Số điện thoại khẩn cấp", 20],
+          ].map(([key, label, limit]) => (
+            <label key={key}>
+              {label}
+              <input
+                name={key}
+                maxLength={limit}
+                type={key === "emergency_phone" ? "tel" : "text"}
+                defaultValue={draft[key] || ""}
+                required={!!draft[key]}
+                pattern={draft[key] ? "\\s*\\S.*" : undefined}
+              />
+            </label>
+          ))}
           <p className="note">Phòng ở được cập nhật qua hợp đồng lưu trú.</p>
         </>
       ) : (

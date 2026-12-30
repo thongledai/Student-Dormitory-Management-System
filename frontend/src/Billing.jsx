@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ReceiptText } from "lucide-react";
 import { request, listRows } from "./api";
+import { Dialog, DialogLoader, Facts } from "./Operations";
 import { prices } from "./Rooms";
 import "./billing.css";
 
@@ -15,7 +16,8 @@ const states = {
   PAID: "Đã thanh toán",
   CANCELLED: "Đã hủy",
 };
-export const date = (value) => value.slice(0, 10).split("-").reverse().join("/");
+export const date = (value) =>
+  value.slice(0, 10).split("-").reverse().join("/");
 
 export function InvoiceStatus({ status }) {
   const color = { UNPAID: "PENDING", PAID: "APPROVED" }[status];
@@ -132,10 +134,108 @@ function CreateInvoice({ contract, rows, done }) {
   );
 }
 
+function InvoiceDetails({ row, canCreate, close, done }) {
+  const [mode, change] = useState("view");
+  const cancel = mode === "cancel";
+  const editable = canCreate && row.status === "UNPAID";
+  async function save(form) {
+    if (!editable) return;
+    const changes = {};
+    if (cancel) changes.status = "CANCELLED";
+    else {
+      for (const [key, value] of form) {
+        if (value !== String(row[key]))
+          changes[key] = key === "due_date" ? value : Number(value);
+      }
+      if (!Object.keys(changes).length)
+        throw Error("Bạn chưa thay đổi thông tin.");
+    }
+    await request("invoices/" + row.id, "PATCH", changes);
+    done();
+  }
+  const summary = (
+    <Facts
+      items={[
+        ["Mã hóa đơn", row.invoice_code],
+        ["Tháng", date(row.billing_month).slice(3)],
+        ["Trạng thái", states[row.status]],
+        ["Hạn thanh toán", date(row.due_date)],
+        ...Object.entries(labels).map(([k, v]) => [v, prices.format(row[k])]),
+        ["Tổng cộng", prices.format(row.total_amount)],
+      ]}
+    />
+  );
+  if (mode === "view")
+    return (
+      <Dialog title={"Hóa đơn #" + row.id} close={close}>
+        {summary}
+        {editable && (
+          <div className="ops-actions">
+            <button className="cancel-stay" onClick={() => change("cancel")}>
+              Hủy hóa đơn
+            </button>
+            <button className="primary" onClick={() => change("edit")}>
+              Sửa hóa đơn
+            </button>
+          </div>
+        )}
+      </Dialog>
+    );
+  return (
+    <Dialog
+      title={(cancel ? "Hủy" : "Sửa") + " hóa đơn #" + row.id}
+      close={() => change("view")}
+      save={save}
+      danger={cancel}
+      submit={cancel ? "Xác nhận hủy" : "Lưu thay đổi"}
+    >
+      {cancel ? (
+        <>
+          {summary}
+          <p>
+            Hóa đơn sẽ bị hủy. Hệ thống chỉ cho phép một hóa đơn mỗi tháng trên
+            hợp đồng.
+          </p>
+        </>
+      ) : (
+        <>
+          <label>
+            Hạn thanh toán
+            <input
+              type="date"
+              name="due_date"
+              required
+              min={row.billing_month}
+              defaultValue={row.due_date}
+            />
+          </label>
+          <div className="stay-dates">
+            {Object.entries(labels).map(([key, label]) => (
+              <label key={key}>
+                {label} (đ)
+                <input
+                  type="number"
+                  name={key}
+                  defaultValue={row[key]}
+                  min={0}
+                  max={99999999999999}
+                  required
+                />
+              </label>
+            ))}
+          </div>
+          <p>Tiền điện và nước phải khớp với mức đã phân bổ cho hợp đồng.</p>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
 function Bills({ contract, canCreate, onPayment }) {
   const [rows, setRows] = useState(null),
     [error, setError] = useState(""),
     [version, reload] = useState(0);
+  const [selected, select] = useState(null);
   const [creating, create] = useState(false);
   useEffect(() => {
     let current = true;
@@ -157,6 +257,7 @@ function Bills({ contract, canCreate, onPayment }) {
     setRows(null);
     setError("");
     create(false);
+    select(null);
     reload((v) => v + 1);
   }
   if (error)
@@ -196,8 +297,26 @@ function Bills({ contract, canCreate, onPayment }) {
               {r.status === "UNPAID" ? "Thanh toán" : "Xem giao dịch"}
             </button>
           )}
+          <button className="link" onClick={() => select(r.id)}>
+            Chi tiết hóa đơn
+          </button>
         </article>
       ))}
+      {selected && (
+        <DialogLoader
+          close={() => select(null)}
+          load={() => request("invoices/" + selected)}
+        >
+          {(row) => (
+            <InvoiceDetails
+              row={row}
+              canCreate={canCreate}
+              close={() => select(null)}
+              done={refresh}
+            />
+          )}
+        </DialogLoader>
+      )}
     </>
   );
 }

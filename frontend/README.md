@@ -30,7 +30,9 @@ npm run dev
 
 Mở http://127.0.0.1:5173 và đăng nhập bằng tài khoản ACTIVE đã tạo từ backend. Với database mới chưa có ADMIN hoạt động, dùng `python -m backend.bootstrap_admin` tại thư mục gốc. Không dùng tài khoản demo cũ của React.
 
-Vite chuyển /api sang 127.0.0.1:3000. Với bản triển khai khác, dùng cùng origin có reverse proxy /api hoặc cấu hình VITE_API_BASE_URL có cả tiền tố /api trước khi chạy `npm run build` và cấu hình CORS_ORIGIN phía backend đúng origin giao diện. Máy chủ local chỉ hỗ trợ các route quản lý /api và /health, dùng cho phát triển.
+Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi dùng AWS, đặt `VITE_API_BASE_URL` bằng URL stage của API Gateway (có hoặc không có hậu tố `/api`) trước khi khởi động Vite hoặc build. Đặt `CORS_ORIGIN` của backend đúng origin của frontend.
+
+[Hướng dẫn chụp minh chứng tích hợp API tuần 4](../evidence/week-04/frontend/README.md)
 
 ## Kiểm tra nhanh
 
@@ -42,6 +44,8 @@ Vite chuyển /api sang 127.0.0.1:3000. Với bản triển khai khác, dùng c�
 JWT được lưu trong sessionStorage của tab. Backend kiểm tra vai trò và trạng thái tài khoản trên từng yêu cầu. Đăng xuất xóa token trong tab. Khi token hết hạn sau 15 phút hoặc bị thu hồi, cần đăng nhập lại.
 
 ## Kiểm thử
+
+Chạy `npm test` và `npm run build` trong thư mục `frontend`. Kiểm tra các đường dẫn local từ thư mục gốc bằng `python -m pytest tests/test_local_routes.py -q`.
 
 Từ thư mục gốc chạy `python -m pytest tests/test_management.py -q`. Theo mặc định test sử dụng SQLite cô lập. Xem hướng dẫn backend để chạy kiểm thử MySQL với tài khoản riêng có quyền tạo database thử nghiệm và tạo view.
 
