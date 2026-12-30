@@ -1,6 +1,7 @@
-"""Build SDMS and optionally publish to its own S3 + CloudFront stack."""
+"""Build SDMS and publish to Amplify Hosting or a private S3 + CloudFront stack."""
 
 import argparse
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,8 @@ import subprocess
 import sys
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError, WaiterError
@@ -149,13 +151,81 @@ def upload(s3, bucket, files):
         )
 
 
+def amplify_rules(api_url):
+    """Proxy the API paths only. Keep index.html and Vite assets on Amplify."""
+    paths = ["/api/<*>", "/health"]
+    for resource in ("buildings", "room-types", "rooms", "beds", "utility-rates",
+                     "utility-readings", "maintenance-requests"):
+        paths.extend([f"/{resource}", f"/{resource}/<*>"])
+    return [{"source": path, "target": api_url.rstrip("/") + path, "status": "200"}
+            for path in paths]
+
+
+def amplify_target(client, name, stage, api_url, create):
+    tags = {"Project": "SDMS", "Component": "React"}
+    rules = amplify_rules(api_url)
+    ids = [app["appId"] for page in client.get_paginator("list_apps").paginate()
+           for app in page["apps"] if app["name"] == name]
+    if len(ids) > 1:
+        raise RuntimeError(f"Multiple Amplify apps named {name}. Check the AWS account.")
+    if ids:
+        app = client.get_app(appId=ids[0])["app"]
+    elif create:
+        app = client.create_app(name=name, platform="WEB", customRules=rules, tags=tags)["app"]
+    else:
+        raise RuntimeError(f"Amplify app {name} not found.")
+    if (app.get("repository") or app["platform"] != "WEB"
+            or not tags.items() <= app.get("tags", {}).items()
+            or app.get("customRules") != rules):
+        raise RuntimeError(f"Check Amplify ownership and API rewrites for {name}. No upload.")
+    target = {"appId": app["appId"], "branchName": stage}
+    try:
+        client.get_branch(**target)
+    except client.exceptions.NotFoundException:
+        if not create:
+            raise
+        stages = {"dev": "DEVELOPMENT", "staging": "BETA", "prod": "PRODUCTION"}
+        client.create_branch(**target, stage=stages[stage], enableAutoBuild=False)
+    return target, f"https://{stage}.{app['defaultDomain']}"
+
+
+def publish_amplify(client, target, files):
+    # Only include the validated build files, with index.html at the ZIP root.
+    archive = BytesIO()
+    with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
+        for file in files:
+            bundle.write(file, file.relative_to(files[-1].parent).as_posix())
+    job = client.create_deployment(**target)
+    # Keep the temporary signed upload URL out of logs and exception messages.
+    request = Request(job["zipUploadUrl"], data=archive.getvalue(), method="PUT",
+                      headers={"Content-Type": "application/zip"})
+    try:
+        with urlopen(request, timeout=60) as response:
+            if response.status != 200:
+                raise RuntimeError(f"Amplify ZIP upload returned HTTP {response.status}")
+    except URLError:
+        raise RuntimeError("Amplify ZIP upload failed. Check connectivity and retry.") from None
+    job_id = job["jobId"]
+    client.start_deployment(**target, jobId=job_id)
+    print(f"Amplify job {job_id} started", flush=True)
+    for _ in range(90):
+        status = client.get_job(**target, jobId=job_id)["job"]["summary"]["status"]
+        if status == "SUCCEED":
+            print(f"Amplify job {job_id}: {status}")
+            return
+        if status in {"FAILED", "CANCELLED", "CANCELLING"}:
+            raise RuntimeError(f"Amplify job {job_id}: {status}. Check Deployments.")
+        time.sleep(10)
+    raise RuntimeError(f"Check Amplify job {job_id} before deploying again.")
+
+
 def check_site(url, index=None):
     with urlopen(url + "/", timeout=15) as response:
         body = response.read()
         if response.status != 200 or b'id="root"' not in body:
             raise RuntimeError("Unexpected homepage")
         if index and body != index.read_bytes():
-            raise RuntimeError("CloudFront is not serving the new index.html yet")
+            raise RuntimeError("The site is not serving the new index.html yet")
     script = re.search(r'src="(/assets/[\w.-]+\.js)"', body.decode())
     if not script:
         raise RuntimeError("Missing JavaScript entry")
@@ -179,7 +249,9 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--deploy", action="store_true", help="Create/update AWS resources and publish")
     mode.add_argument("--verify", action="store_true", help="Only check an existing frontend")
-    parser.add_argument("--use-oai", action="store_true", help="Use legacy CloudFront OAI for a new private S3 origin")
+    hosting = parser.add_mutually_exclusive_group()
+    hosting.add_argument("--amplify", action="store_true", help="Use Amplify Hosting in Learner Lab")
+    hosting.add_argument("--use-oai", action="store_true", help="Use legacy CloudFront OAI for a new private S3 origin")
     parser.add_argument("--backend-stack", default="sdms-dev")
     parser.add_argument("--profile", help="AWS profile (default: standard credential chain)")
     parser.add_argument("--region", default="us-east-1")
@@ -193,7 +265,7 @@ def main():
     name = args.backend_stack + "-frontend"
     session = boto3.Session(profile_name=args.profile, region_name=args.region)
     cf = session.client("cloudformation")
-    if args.verify:
+    if args.verify and not args.amplify:
         stack = site_stack(cf, name)
         if not stack:
             raise RuntimeError(f"Frontend stack {name} does not exist.")
@@ -203,13 +275,27 @@ def main():
         return
 
     backend = cf.describe_stacks(StackName=args.backend_stack)["Stacks"][0]
-    parameters = backend_parameters(outputs(backend).get("ApiUrl", ""), args.region)
-    print(f"Deploying {name} using {backend['StackId']}", flush=True)
-    files = build()
-    site = provision(cf, name, parameters, use_oai=args.use_oai)
-    url = site["WebsiteUrl"]
-    print(f"Frontend: {url}   Backend: {site['BackendUrl']}", flush=True)
-    upload(session.client("s3"), site["BucketName"], files)
+    api_url = outputs(backend).get("ApiUrl", "")
+    parameters = backend_parameters(api_url, args.region)
+    if args.amplify:
+        name = args.backend_stack + "-web"
+        client = session.client("amplify")
+        stage = api_url.rstrip("/").split("/")[-1]
+        if args.deploy:
+            files = build()
+        target, url = amplify_target(client, name, stage, api_url, create=args.deploy)
+        print(f"Amplify: {name} / {stage}   Frontend: {url}", flush=True)
+        if args.verify:
+            check_site(url)
+            return
+        publish_amplify(client, target, files)
+    else:
+        print(f"Deploying {name} using {backend['StackId']}", flush=True)
+        files = build()
+        site = provision(cf, name, parameters, use_oai=args.use_oai)
+        url = site["WebsiteUrl"]
+        print(f"Frontend: {url}   Backend: {site['BackendUrl']}", flush=True)
+        upload(session.client("s3"), site["BucketName"], files)
     for attempt in range(6):
         try:
             check_site(url, files[-1])
@@ -217,7 +303,7 @@ def main():
         except (URLError, TimeoutError, RuntimeError) as exc:
             if attempt == 5:
                 raise
-            print(f"Waiting for CloudFront: {exc}", flush=True)
+            print(f"Waiting for website: {exc}", flush=True)
             time.sleep(10)
 
 

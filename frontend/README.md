@@ -4,7 +4,9 @@
 
 ## Triển khai online
 
-Xem [hướng dẫn triển khai React lên S3 và CloudFront](../infra/frontend.md) để build, xuất bản và kiểm tra đường dẫn HTTPS. Bản online gọi API qua chính tên miền CloudFront.
+[Mở SDMS trên AWS Amplify](https://dev.d36u7u9egxngnr.amplifyapp.com) · [Hướng dẫn cập nhật và kiểm tra website](../infra/frontend.md)
+
+Frontend sử dụng API Gateway của stack `sdms-dev` qua tên miền Amplify. Trong Learner Lab, dùng `python infra/deploy_frontend.py --amplify --verify` để kiểm tra bản đang chạy.
 
 ## Chạy trên Windows
 

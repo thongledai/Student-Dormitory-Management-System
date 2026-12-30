@@ -161,3 +161,80 @@ def test_redeploy_preserves_origin_and_refuses_live_switch():
     stack["Parameters"] = [{"ParameterKey": "OriginAccess", "ParameterValue": "OAI"}]
     deploy.provision(cf, "sdms-dev-frontend", [])
     assert cf.update_stack.call_args.kwargs["Parameters"] == stack["Parameters"]
+
+
+def test_amplify_routes_cover_sam_and_keep_assets_local():
+    rules = deploy.amplify_rules(API_URL + "/")
+    sam = (deploy.INFRA / "template.yaml").read_text(encoding="utf-8")
+    paths = re.findall(r"Path: (/\S+)", sam)
+    assert len(rules) == 16 and "/api/{proxy+}" in paths
+    for path in paths:
+        path = path.replace("{id}", "123").replace("{proxy+}", "auth/login")
+        matches = [rule for rule in rules if fnmatchcase(path, rule["source"].replace("<*>", "*"))]
+        assert len(matches) == 1
+        assert matches[0]["status"] == "200"
+        assert matches[0]["target"] == API_URL + matches[0]["source"]
+    for path in ("/", "/index.html", "/assets/index-12345678.js"):
+        assert not any(fnmatchcase(path, r["source"].replace("<*>", "*")) for r in rules)
+
+
+def test_amplify_verify_is_read_only_and_checks_backend(monkeypatch):
+    session = Mock()
+    cf, client = Mock(), Mock()
+    monkeypatch.setattr(deploy.sys, "argv", ["deploy_frontend.py", "--amplify", "--verify"])
+    monkeypatch.setattr(deploy.boto3, "Session", Mock(return_value=session))
+    session.client.side_effect = {"cloudformation": cf, "amplify": client}.__getitem__
+    cf.describe_stacks.return_value = {"Stacks": [{"Outputs": [
+        {"OutputKey": "ApiUrl", "OutputValue": API_URL}]}]}
+    client.get_paginator.return_value.paginate.return_value = [
+        {"apps": [{"name": "sdms-dev-web", "appId": "dtest"}]}]
+    app = {"appId": "dtest", "defaultDomain": "dtest.amplifyapp.com", "platform": "WEB",
+           "tags": {"Project": "SDMS", "Component": "React"}, "customRules": deploy.amplify_rules(API_URL)}
+    client.get_app.return_value = {"app": app}
+    check, build = Mock(), Mock()
+    monkeypatch.setattr(deploy, "check_site", check)
+    monkeypatch.setattr(deploy, "build", build)
+    deploy.main()
+    check.assert_called_once_with("https://dev.dtest.amplifyapp.com")
+    build.assert_not_called()
+    client.create_deployment.assert_not_called()
+    app["customRules"] = []
+    with pytest.raises(RuntimeError, match="rewrites"):
+        deploy.main()
+    client.get_paginator.return_value.paginate.return_value = [{"apps": []}]
+    with pytest.raises(RuntimeError, match="not found"):
+        deploy.main()
+    client.create_app.assert_not_called()
+
+
+def test_amplify_zip_and_job_status(dist, monkeypatch):
+    client = Mock()
+    client.create_deployment.return_value = {"jobId": "1", "zipUploadUrl": "https://example.org/zip"}
+    client.get_job.return_value = {"job": {"summary": {"status": "SUCCEED"}}}
+    put = MagicMock()
+    put.return_value.__enter__.return_value.status = 200
+    monkeypatch.setattr(deploy, "urlopen", put)
+    target = {"appId": "dtest", "branchName": "dev"}
+    deploy.publish_amplify(client, target, deploy.release_files(dist))
+    req = put.call_args.args[0]
+    assert req.method == "PUT"
+    with deploy.ZipFile(BytesIO(req.data)) as bundle:
+        assert set(bundle.namelist()) == {"index.html", "assets/index-abc12345.js"}
+        assert bundle.read("index.html") == HTML
+    client.start_deployment.assert_called_once_with(**target, jobId="1")
+    client.get_job.return_value = {"job": {"summary": {"status": "FAILED"}}}
+    with pytest.raises(RuntimeError, match="FAILED"):
+        deploy.publish_amplify(client, target, deploy.release_files(dist))
+
+
+def test_amplify_first_deploy_creates_tagged_app_and_manual_branch():
+    client = Mock()
+    client.get_paginator.return_value.paginate.return_value = [{"apps": []}]
+    client.create_app.side_effect = lambda **opts: {
+        "app": {**opts, "appId": "dtest", "defaultDomain": "dtest.amplifyapp.com"}}
+    client.exceptions.NotFoundException = type("NoBranch", (Exception,), {})
+    client.get_branch.side_effect = client.exceptions.NotFoundException()
+    target, url = deploy.amplify_target(client, "sdms-dev-web", "dev", API_URL, create=True)
+    assert url == "https://dev.dtest.amplifyapp.com"
+    assert target == {"appId": "dtest", "branchName": "dev"}
+    client.create_branch.assert_called_once_with(**target, stage="DEVELOPMENT", enableAutoBuild=False)
