@@ -10,32 +10,42 @@
 
 ## Quyền truy cập chung
 
-Chỉ `POST /api/auth/login` và OPTIONS không cần token. Các URL khác dùng `Authorization: Bearer <access_token>`. Mã 401 báo phiên không hợp lệ, 403 báo thiếu quyền. CORS cho phép Authorization và Content-Type. Trình duyệt chỉ cho phép origin đã cấu hình đọc phản hồi.
+Chỉ `POST /api/auth/login` và OPTIONS không cần token. Các URL khác dùng `Authorization: Bearer <access_token>`. Mã 401 báo phiên không hợp lệ, 403 báo thiếu quyền. CORS cho phép `Authorization`, `Content-Type` và `Idempotency-Key`. Trình duyệt chỉ cho phép origin đã cấu hình đọc phản hồi.
 
 | Nhóm | Quyền |
 |---|---|
-| ADMIN | Quản lý tài khoản và toàn bộ nghiệp vụ, bao gồm xóa cơ sở vật chất |
-| STAFF | Xem và cập nhật nghiệp vụ, không quản lý tài khoản hoặc DELETE |
-| STUDENT | Xem tòa nhà, loại phòng, phòng, giường, đơn giá và thống kê phòng. Xem và tạo phiếu bảo trì của chính mình cho vị trí thuộc hợp đồng ACTIVE. Chỉ xem dữ liệu cư trú cá nhân theo bảng bên dưới |
+| ADMIN | Quản lý tài khoản, hồ sơ và lưu trú, xóa cơ sở vật chất khi được phép và tra cứu giao dịch |
+| STAFF | Xem và cập nhật nghiệp vụ, tra cứu giao dịch. Không quản lý tài khoản hoặc dùng DELETE |
+| STUDENT | Tra cứu phòng, giường và đơn giá, đăng ký lưu trú, thanh toán hóa đơn của mình và theo dõi giao dịch cá nhân. Xem và tạo phiếu bảo trì của chính mình cho vị trí thuộc hợp đồng ACTIVE. |
 | /health | ADMIN và STAFF |
 
 Khi sinh viên tạo phiếu, chỉ gửi building_id, category, title, description và tùy chọn room_id, bed_id, contract_id. Không gửi reported_by hoặc thông tin xử lý. Máy chủ lấy danh tính từ JWT.
 
-## Đăng nhập
+## Đăng nhập và các đường dẫn sau `/api`
 
-Gửi JSON qua POST /api/auth/login với email và password. Dùng access_token trong header `Authorization: Bearer <access_token>`. Token hết hạn sau 900 giây. Đăng nhập lại khi nhận 401. Mỗi request kiểm tra trạng thái và phiên bản tài khoản trong MySQL. Mọi thay đổi tài khoản đều thu hồi token trước đó.
+Gửi JSON qua `POST /api/auth/login` với `email` và `password`. Dùng `access_token` trong header `Authorization: Bearer <access_token>`. Token hết hạn sau 900 giây. Đăng nhập lại khi nhận 401. Backend kiểm tra trạng thái tài khoản và phiên bản token trong MySQL. Đổi mật khẩu hoặc cập nhật tài khoản qua `PATCH /api/users/{id}` sẽ thu hồi token cũ.
 
 | Route | Quyền và thao tác |
 |---|---|
 | GET /auth/me | Thông tin tài khoản hiện tại |
+| PATCH /auth/me | Cập nhật họ tên hoặc số điện thoại của chính mình |
 | POST /auth/change-password | current_password, new_password. Đăng nhập lại sau khi đổi |
+| GET /notifications | Thông báo của tài khoản đang đăng nhập |
+| GET /dashboard | ADMIN, STAFF xem tổng quan lưu trú |
+| GET /student-accounts | ADMIN, STAFF tra cứu tài khoản sinh viên chưa liên kết hồ sơ |
 | /users | ADMIN quản lý email, full_name, phone, password, role và status. Khóa bằng LOCKED, mở bằng ACTIVE |
 | /students | ADMIN, STAFF tạo và sửa hồ sơ. STUDENT chỉ xem hồ sơ của mình |
 | /registrations | ADMIN, STAFF tạo thay sinh viên, duyệt, từ chối hoặc hủy. STUDENT tạo, xem và hủy đơn chờ của mình |
 | /contracts | ADMIN, STAFF tạo từ đơn đã duyệt và cập nhật trạng thái. STUDENT chỉ đọc hợp đồng của mình |
 | /invoices | ADMIN, STAFF lập, điều chỉnh, hủy hóa đơn chưa thanh toán. STUDENT chỉ đọc hóa đơn của mình |
 
-Năm tài nguyên hỗ trợ GET danh sách với limit từ 1 đến 100 (mặc định 50), offset mặc định 0, GET /{id}, POST tạo và PATCH /{id}. Không xóa cứng. Lỗi 400 do dữ liệu, 401 do xác thực, 403 do quyền, 404 nếu thiếu bản ghi hoặc ngoài phạm vi cá nhân, 409 khi xung đột, 503 khi database tạm thời không sẵn sàng.
+Năm tài nguyên từ `/users` đến `/invoices` hỗ trợ GET danh sách với limit từ 1 đến 100 (mặc định 50), offset mặc định 0, GET /{id}, POST tạo và PATCH /{id}. Không xóa cứng. Lỗi 400 do dữ liệu, 401 do xác thực, 403 do quyền, 404 nếu thiếu bản ghi hoặc ngoài phạm vi cá nhân, 409 khi xung đột, 503 khi database tạm thời không sẵn sàng.
+
+### Thanh toán giả lập
+
+Chỉ `STUDENT` được gọi `POST /api/payments` cho hóa đơn của mình. Gửi `{"invoice_id": 8}` với ID hóa đơn thực tế và header `Idempotency-Key`. Lần đầu thành công trả HTTP 201. Gửi lại cùng yêu cầu và khóa trả HTTP 200 cùng giao dịch. Dùng khóa khác sau khi hóa đơn đã thanh toán trả HTTP 409.
+
+`GET /api/payments` và `GET /api/payments/{id}` cho phép `ADMIN` và `STAFF` tra cứu toàn bộ giao dịch. Sinh viên chỉ xem giao dịch của mình. Xem [quy tắc thanh toán](architecture/payment-api.md) và [kết quả đối soát tuần 4](../evidence/week-04/README.md#thanh-toán-qua-api-gateway).
 
 ## Ví dụ nghiệp vụ
 

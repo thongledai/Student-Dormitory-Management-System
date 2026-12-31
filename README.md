@@ -1,30 +1,40 @@
 # Student Dormitory Management System (SDMS)
 
-Đồ án cuối kỳ môn **Điện toán đám mây** về quản lý ký túc xá sinh viên trên AWS Learner Lab. Hệ thống sử dụng dữ liệu giả lập để mô phỏng quy trình từ đăng ký chỗ ở, duyệt đơn và nhận phòng đến lập hóa đơn.
+Đồ án cuối kỳ môn **Điện toán đám mây** về quản lý ký túc xá sinh viên trên AWS Learner Lab. Sinh viên có thể đăng ký chỗ ở, theo dõi hợp đồng, báo hỏng và thanh toán hóa đơn. Quản trị viên và nhân viên quản lý phòng, duyệt đơn, phân bổ tiền điện nước và xác nhận trả phòng. Hệ thống dùng dữ liệu giả lập và không chuyển tiền thật.
 
-[Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 1](docs/reports/week-01.md) · [Báo cáo tuần 2](docs/reports/week-02.md) · [Báo cáo tuần 3](docs/reports/week-03.md)
+[Chạy trên Windows](#chạy-trên-windows) · [Kiểm thử](#kiểm-thử) · [Triển khai AWS](#triển-khai-aws) · [Báo cáo tuần 4](docs/reports/week-04.md) · [Minh chứng tuần 4](evidence/week-04/README.md) · [Kịch bản trình diễn](docs/reports/week-04.md#kịch-bản-trình-diễn)
 
 | Sinh viên thực hiện | MSSV     |
 | ------------------- | -------- |
 | Lê Châu Dưỡng       | 24110189 |
 | Lê Đại Thông        | 24110344 |
 
-## Chức năng và tiến độ
+## Chức năng
 
 | Thành phần                                                | Phạm vi hiện tại                                                                                           |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Giao diện React](frontend/README.md)                     | Tổng quan sức chứa, quản lý tài khoản và hồ sơ sinh viên, xem thông tin phòng và thông báo cá nhân.        |
+| [Giao diện React](frontend/README.md)                     | Tổng quan sức chứa, tài khoản, hồ sơ, lưu trú, điện nước, bảo trì, thanh toán và thông báo cá nhân.       |
 | [API quản lý](docs/management-api.md)                     | Đăng nhập bằng JWT, phân quyền `ADMIN`, `STAFF`, `STUDENT`, quản lý đăng ký lưu trú, hợp đồng và hóa đơn.  |
 | [API cơ sở vật chất](docs/architecture/facilities-api.md) | Quản lý tòa nhà, loại phòng, phòng, giường, đơn giá, chỉ số điện nước, phân bổ chi phí và yêu cầu bảo trì. |
+| [API thanh toán giả lập](docs/architecture/payment-api.md) | Sinh viên thanh toán hóa đơn của mình. API dùng `Idempotency-Key` để xử lý yêu cầu gửi lại và cho phép tra cứu lịch sử giao dịch. |
 | [Hạ tầng AWS](infra/README.md)                            | Mẫu AWS SAM khai báo API Gateway và 7 hàm Lambda. RDS MySQL nằm trong mạng riêng của VPC.                  |
 
-**Kết quả tuần 2.** Ngày 17/12/2026, nhóm [triển khai hai hàm Lambda](evidence/week-02/aws/sam/12-sam-deploy-success.png), [xác nhận kết nối RDS](evidence/week-02/aws/sam/14-sam-health-check.png) và [truy vấn thành công danh sách, chi tiết tòa nhà qua API Gateway](evidence/week-02/aws/sam/15-sam-building-api-test.png). Nhóm đã [kiểm thử nghiệp vụ cư trú và hóa đơn trên máy cục bộ](evidence/week-02/README.md#kiểm-thử-backend-trên-môi-trường-local).
+## Tiến độ theo tuần
 
-**Kết quả tuần 3.** Nhóm đã triển khai 7 hàm Lambda, kiểm tra CloudWatch Logs và [đối chiếu hóa đơn trên React kết nối với AWS](evidence/week-03/README.md). [API thanh toán giả lập](docs/architecture/payment-api.md) đạt 9/9 bài kiểm thử trên MySQL cục bộ. Nhóm đã cập nhật stack và còn cần xác minh giao dịch qua API Gateway. Xem [báo cáo tuần 3](docs/reports/week-03.md) và [lộ trình](docs/plans/roadmap.md).
+| Báo cáo | Kết quả chính | Minh chứng |
+| --- | --- | --- |
+| [Tuần 1](docs/reports/week-01.md) | Thiết kế hệ thống và schema MySQL, xây dựng API tòa nhà, kiểm tra và đóng gói mẫu SAM. | [Nền tảng](evidence/week-01/README.md) |
+| [Tuần 2](docs/reports/week-02.md) | Triển khai hai hàm Lambda, xác nhận kết nối RDS và truy vấn tòa nhà qua API Gateway. | [AWS và Backend](evidence/week-02/README.md) |
+| [Tuần 3](docs/reports/week-03.md) | Triển khai 7 hàm Lambda, kiểm tra quy trình từ đăng ký đến lập hóa đơn trên React. Cả 9 bài kiểm thử thanh toán trên MySQL đều đạt. | [Tích hợp](evidence/week-03/README.md) |
+| [Tuần 4](docs/reports/week-04.md) | Thanh toán từ React, thử gửi lại yêu cầu qua API Gateway, đối soát trên RDS, kiểm tra điện nước, bảo trì, trả phòng và giám sát Lambda. | [58 ảnh](evidence/week-04/README.md) |
+
+**Kết quả tuần 4.** [Hóa đơn 610.000 đồng](evidence/week-04/frontend/06-payment-rds.png) của hợp đồng #7 đã thanh toán thành công. Với [hóa đơn thử 350.000 đồng](evidence/week-04/README.md#thanh-toán-qua-api-gateway), API trả HTTP 201 lần đầu, 200 khi gửi lại cùng khóa và 409 khi đổi khóa sau khi thanh toán. RDS ghi nhận đúng một giao dịch thành công cho mỗi hóa đơn.
+
+Xem [lộ trình](docs/plans/roadmap.md) và [các việc còn lại](docs/reports/week-04.md#6-kế-hoạch-hoàn-thiện-và-trình-diễn-đồ-án), gồm kiểm thử MySQL sau khi hợp nhất và kiểm tra tài nguyên sau buổi trình diễn.
 
 ## Kiến trúc
 
-- **Máy cục bộ** — React 19 và Vite chuyển yêu cầu `/api/*` đến máy chủ Python tại `127.0.0.1:3000`. Backend truy cập MySQL qua PyMySQL. Máy chủ này chỉ phục vụ `/api/*` và `GET /health`. Các đường dẫn riêng như `/buildings` và `/rooms` được khai báo trong SAM.
+- **Máy cục bộ** — [Vite](frontend/vite.config.js) chuyển `/api/*`, `/health` và các đường dẫn cơ sở vật chất như `/buildings`, `/rooms` và `/maintenance-requests` đến [máy chủ Python](backend/local_server.py) tại `127.0.0.1:3000`. Máy chủ gọi các handler dùng chung với Lambda và kết nối MySQL qua PyMySQL.
 - **AWS** — API Gateway chuyển yêu cầu đến Lambda. Backend xử lý qua các lớp Handler → Service → Repository rồi kết nối RDS qua VPC. Xem [thiết kế hệ thống](docs/architecture/design.md) và [sơ đồ dữ liệu](docs/architecture/erd.md).
 
 ## Chạy trên Windows
@@ -109,21 +119,29 @@ Nếu đã có đủ 17 bảng và chỉ thiếu `users.token_version`, có th�
 
 ## Kiểm thử
 
-Từ thư mục gốc với môi trường Python đã kích hoạt, chạy bộ kiểm thử mặc định.
+Từ thư mục gốc, kích hoạt môi trường Python và cài các gói Frontend như hướng dẫn trên. Chạy các lệnh sau trong PowerShell. Tùy chọn `-rs` hiển thị lý do pytest bỏ qua từng bài.
 
 ```powershell
-python -m pytest tests/ -v
+python -m pytest tests/ -q -rs
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
 
-Các bài kiểm thử quản lý mặc định dùng SQLite trong bộ nhớ. Ngày 18/12/2026, bộ kiểm thử mặc định ghi nhận **79 bài đạt, 10 bài bỏ qua** do chưa bật kiểm thử tích hợp MySQL. [Ảnh minh chứng tuần 2](evidence/week-02/backend/10-pytest-results.png) ghi lại lần chạy trước đó với 36 bài đạt và 2 bài bỏ qua.
+Ngày 31/12/2026, [phiên bản sau khi hợp nhất](evidence/week-04/README.md#kiểm-tra-sau-khi-hợp-nhất) có **142 bài pytest đạt, 13 bài bỏ qua** do chưa bật MySQL. Frontend đạt **11/11 bài** và build thành công. [Ảnh MySQL 98/98](evidence/week-04/testing/03-pytest-full-mysql-passed.png) thuộc nhánh kiểm thử chưa có 57 bài [định tuyến cục bộ](tests/test_local_routes.py).
+
+### Bật kiểm thử tích hợp MySQL
+
+Mặc định, các bài quản lý và thanh toán dùng SQLite trong bộ nhớ. Để chạy cả 13 bài còn lại, mở PowerShell riêng, chuẩn bị MySQL thử nghiệm và bật cả ba biến bên dưới. **Các bài tích hợp có ghi và xóa dữ liệu.** Kiểm tra `DB_HOST` và `DB_NAME` trước khi chạy. Không dùng RDS của buổi trình diễn.
 
 | Kiểm thử tích hợp                    | Cách bật trong PowerShell           | Điều kiện                                                                                                                           |
 | ------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| CRUD tòa nhà                         | `$env:RUN_MYSQL_INTEGRATION = "1"`  | MySQL thử nghiệm theo cấu hình `.env`                                                                                               |
-| Cơ sở vật chất và phân quyền         | `$env:RUN_SEEDED_MYSQL_TESTS = "1"` | MySQL thử nghiệm đã nạp dữ liệu mẫu                                                                                                 |
-| Nghiệp vụ quản lý và duyệt đồng thời | `$env:SDMS_TEST_MYSQL = "1"`        | Cấu hình `SDMS_TEST_USER`, `SDMS_TEST_PASSWORD` và quyền tạo, xóa cơ sở dữ liệu thử nghiệm theo [hướng dẫn](docs/management-api.md) |
+| CRUD tòa nhà (1 bài) | `$env:RUN_MYSQL_INTEGRATION = "1"` | Cấu hình `DB_*` trỏ đến MySQL thử nghiệm. |
+| Cơ sở vật chất và phân quyền (8 bài) | `$env:RUN_SEEDED_MYSQL_TESTS = "1"` | Cùng cơ sở dữ liệu thử nghiệm, mới nạp [seed.sql](database/seed.sql) một lần. |
+| Duyệt đơn và thanh toán đồng thời (4 bài) | `$env:SDMS_TEST_MYSQL = "1"` | Đặt `SDMS_TEST_USER`, `SDMS_TEST_PASSWORD` cho tài khoản có quyền tạo và xóa CSDL tạm `sdms_test_*` tại `127.0.0.1`. Xem [hướng dẫn](docs/management-api.md#kiểm-thử). |
 
-Chỉ bật các biến cần thiết trong một cửa sổ PowerShell riêng rồi chạy lại pytest. Các bài tích hợp có thể thay đổi dữ liệu. Đóng cửa sổ sau khi chạy để bỏ các biến tạm thời.
+Nếu dùng tên CSDL thử nghiệm khác, thay `dormitory_management` trong các câu `CREATE DATABASE` và `USE` ở bản sao của [schema](database/sdms_schema.sql) và [seed](database/seed.sql) trước khi chạy SQL. Đặt `DB_NAME` trùng tên đó. Chạy lại `python -m pytest tests/ -q -rs` rồi đóng cửa sổ để bỏ các biến tạm thời.
+
+### Kiểm tra API thủ công
 
 Để kiểm tra API thủ công, gửi email và mật khẩu qua `POST /api/auth/login`. Dùng `Authorization: Bearer <access_token>` cho những yêu cầu tiếp theo. Chỉ đăng nhập và `OPTIONS` được miễn xác thực. Với `ADMIN` hoặc `STAFF`, gọi `GET http://127.0.0.1:3000/health` và kiểm tra `database = CONNECTED`.
 
@@ -132,7 +150,8 @@ Chỉ bật các biến cần thiết trong một cửa sổ PowerShell riêng r
 1. Khởi động AWS Learner Lab, kiểm tra [AWS CLI](docs/aws/aws-cli-setup.md) và phiên đăng nhập. Nhóm sử dụng `us-east-1`. Dùng ARN của `LabRole` có sẵn cho `LambdaExecutionRoleArn`.
 2. Chuẩn bị VPC, hai subnet riêng, DB Subnet Group và RDS MySQL. Chỉ cho phép kết nối MySQL từ nhóm bảo mật Lambda qua cổng 3306. Đối chiếu phiên bản schema trên RDS trước khi triển khai API mới.
 3. Làm theo [hướng dẫn AWS SAM](infra/README.md) để đóng gói, kiểm tra [template](infra/template.yaml) và triển khai. Truyền `DBPassword` và `JwtSecret` qua kênh bảo mật. Đặt `CorsOrigin` trùng với địa chỉ giao diện.
-4. Kiểm tra trạng thái stack, đăng nhập và gọi các API theo quyền của tài khoản. Gắn thẻ `Project`, `Owner`, kiểm tra ngân sách và xử lý tài nguyên cuối buổi theo quy định của lab.
+4. Lấy `ApiUrl` có stage từ **CloudFormation → sdms-dev → Outputs**. Đặt `VITE_API_BASE_URL` trước khi chạy Vite theo [hướng dẫn kết nối React với AWS](frontend/README.md#minh-chứng-trên-aws). Đăng nhập bằng `ADMIN` hoặc `STAFF`, mở **Thông tin cá nhân → Kiểm tra kết nối** và đối chiếu [trạng thái API và RDS](evidence/week-04/frontend/07-api-health.png).
+5. Kiểm tra [CloudWatch](evidence/week-04/README.md#aws-và-cloudwatch), thẻ tài nguyên, ngân sách và xử lý tài nguyên cuối buổi theo quy định của lab. Nhóm đã [đặt thời hạn lưu log 30 ngày](evidence/week-04/optimization/04-cloudwatch-retention-after.png) trên môi trường lab. Mẫu SAM chưa khai báo thời hạn này.
 
 ## Cấu trúc dự án
 
@@ -145,4 +164,4 @@ Chỉ bật các biến cần thiết trong một cửa sổ PowerShell riêng r
 | [scripts/](scripts/)   | Công cụ kiểm tra tài khoản RDS và API tòa nhà                                           |
 | [tests/](tests/)       | Kiểm thử đơn vị và tích hợp                                                             |
 | [docs/](docs/)         | Kiến trúc, kế hoạch, báo cáo và nhật ký công việc                                       |
-| [evidence/](evidence/) | [Minh chứng tuần 1](evidence/week-01/README.md), [tuần 2](evidence/week-02/README.md) và [tuần 3](evidence/week-03/README.md) |
+| [evidence/](evidence/) | Ảnh kiểm thử, triển khai và giám sát theo [từng tuần](#tiến-độ-theo-tuần) |

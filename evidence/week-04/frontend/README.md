@@ -1,5 +1,7 @@
 # Minh chứng thực hiện tuần 4 · Frontend
 
+[Tổng hợp minh chứng tuần 4](../README.md) · [Báo cáo tuần 4](../../../docs/reports/week-04.md) · [Hướng dẫn chạy React](../../../frontend/README.md)
+
 36 ảnh minh chứng tích hợp giao diện React với API trên AWS. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
 
 ## Công việc và kết quả chính
