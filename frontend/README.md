@@ -38,7 +38,7 @@ Mở http://127.0.0.1:5173 và đăng nhập bằng tài khoản ACTIVE đã t�
 
 Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi muốn gọi trực tiếp API Gateway từ máy cá nhân, đặt `VITE_API_BASE_URL` bằng URL stage (có hoặc không có hậu tố `/api`) trước khi khởi động Vite. Đặt `CORS_ORIGIN` của backend đúng origin của frontend khi gọi chéo tên miền.
 
-[Minh chứng tích hợp và triển khai giao diện tuần 4](../evidence/week-04/README.md#giao-diện-react)
+[43 ảnh tích hợp React và triển khai trên Amplify](../evidence/week-04/README.md#giao-diện-react) · [Báo cáo tuần 4](../docs/reports/week-04.md) · [Kịch bản trình diễn theo vai trò](../docs/reports/week-04.md#kịch-bản-trình-diễn)
 
 ## Kiểm tra nhanh
 
@@ -70,7 +70,7 @@ Sinh viên mở **Thanh toán** ở menu chính hoặc vào **Đơn đăng ký �
 
 ~~~powershell
 npm ci
-node --test
+npm test
 $env:VITE_API_BASE_URL = Read-Host "ApiUrl"
 npm run dev
 ~~~
@@ -79,18 +79,16 @@ npm run dev
 4. Chọn hóa đơn chưa thanh toán. Chụp ảnh trước khi xác nhận vì thao tác thành công sẽ đổi trạng thái hóa đơn trên RDS. Nếu chưa có hóa đơn, ADMIN vào **Duyệt lưu trú → Xem hóa đơn → Lập hóa đơn** ở một hợp đồng đã nhận phòng và chọn kỳ chưa lập.
 5. Ghi lại các bước dưới đây trên cùng một hóa đơn. Dùng dữ liệu thử, che thông tin cá nhân và không đưa JWT, mật khẩu, khóa chống trùng hay tệp HAR vào Git.
 
-| Ảnh gợi ý | Nội dung cần thấy |
+| Minh chứng tuần 4 | Nội dung cần kiểm tra khi chạy lại |
 | --- | --- |
-| `01-invoice-unpaid.png` | Kỳ, mã hóa đơn, tổng cộng và trạng thái Chưa thanh toán |
-| `02-payment-confirm.png` | Hộp thoại xác nhận và phương thức giả lập |
-| `03-payment-created.png` | Yêu cầu POST đến `/api/payments`, HTTP 201 và thẻ Response có `SUCCESS`, `invoice_id`, `amount`, `transaction_code` |
-| `04-payment-receipt.png` | Mã hóa đơn và mã giao dịch trên thông báo thành công |
-| `05-invoice-paid.png` | Tải lại trang, mở lại Thanh toán và chọn đúng kỳ. Hóa đơn đã thanh toán, có giao dịch trong lịch sử |
-| `06-payment-review.png` | ADMIN hoặc STAFF tìm đúng mã giao dịch và mở chi tiết |
-| `07-payment-replay.png` | Gửi lại chính POST vừa tạo với cùng tài khoản, cùng body và cùng `Idempotency-Key` trong công cụ kiểm thử API. HTTP 200 và mã giao dịch giống lần đầu |
-| `08-payment-rds.png` | Kết quả truy vấn RDS bên dưới sau khi gửi lại |
+| [01 · Hóa đơn](../evidence/week-04/frontend/01-invoice-unpaid.png) | Kỳ, mã hóa đơn, tổng cộng và trạng thái **Chưa thanh toán**. |
+| [02 · Xác nhận](../evidence/week-04/frontend/02-payment-confirm.png) | Số tiền và phương thức giả lập. |
+| [03 · Biên nhận](../evidence/week-04/frontend/03-payment-created.png) | `POST /api/payments` trả HTTP 201. Biên nhận hiển thị mã hóa đơn, mã giao dịch và số tiền. |
+| [04 · Trạng thái](../evidence/week-04/frontend/04-invoice-paid.png) | Tải lại trang, chọn đúng kỳ và kiểm tra trạng thái **Đã thanh toán**. |
+| [05 · Tra cứu](../evidence/week-04/frontend/05-payment-review.png) | ADMIN hoặc STAFF tìm đúng mã giao dịch và mở chi tiết. |
+| [06 · Đối soát](../evidence/week-04/frontend/06-payment-rds.png) | So sánh kết quả truy vấn RDS bên dưới với biên nhận. |
 
-Để kiểm tra ảnh 07 bằng Postman, dùng một yêu cầu cục bộ với phương thức `POST` và URL giống yêu cầu ở ảnh 03. Dùng Bearer token của sinh viên thử nghiệm còn hiệu lực. Thêm header `Idempotency-Key` với đúng giá trị trong Request Headers của lần đầu. Trong **Body → raw → JSON**, nhập `{"invoice_id": 5}` và thay `5` bằng số `invoice_id` thật trong Response. Không dùng ID hợp đồng thay cho ID hóa đơn. Chỉ chụp phần kết quả, không lưu hoặc chia sẻ thông tin xác thực.
+Nhóm đã thực hiện [kiểm thử gửi lại yêu cầu](../evidence/week-04/README.md#thanh-toán-qua-api-gateway) trên một hóa đơn riêng. Để kiểm tra lại bằng Postman, dùng URL, tài khoản sinh viên, `Idempotency-Key` và nội dung JSON giống yêu cầu thanh toán ban đầu. Ví dụ, với hóa đơn #8, gửi `{"invoice_id": 8}`. API phải trả HTTP 200 và mã giao dịch cũ. Đổi sang khóa mới trên hóa đơn đã trả sẽ nhận HTTP 409. Giữ thông tin xác thực trong phiên thử nghiệm.
 
 Trong MySQL Workbench đang kết nối đúng cơ sở dữ liệu RDS của lab, thay `INV-...` bằng mã đầy đủ trên giao diện. Kết quả mong đợi là `PAID`, `success_count = 1`, mã giao dịch khớp và `paid_amount = total_amount`.
 

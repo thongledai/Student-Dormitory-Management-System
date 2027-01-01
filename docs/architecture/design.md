@@ -4,33 +4,34 @@
 
 Student Dormitory Management System (SDMS) là đồ án Cloud Computing sử dụng dữ liệu giả lập để hỗ trợ quản lý ký túc xá. Hệ thống hướng tới quản lý tòa nhà, phòng, đăng ký và hợp đồng cư trú, hóa đơn, thanh toán giả lập, yêu cầu sửa chữa và thông báo.
 
-Tài liệu mô tả thiết kế tổng thể và ghi rõ trạng thái trong repository. Các chức năng dự kiến không đồng nghĩa đã được triển khai hoặc kiểm thử trên AWS. Không xử lý thanh toán thật trong phạm vi hiện tại.
+Tài liệu mô tả phiên bản [tuần 4](../reports/week-04.md). Các giao dịch thanh toán chỉ mô phỏng việc ghi nhận toàn bộ số tiền trên hóa đơn.
 
 | Thành phần | Trạng thái trong repository |
 | --- | --- |
-| Backend | Có health check và API quản lý tòa nhà, phòng, loại phòng, giường, điện nước và bảo trì, tổ chức theo handler, service và repository. |
-| Cơ sở dữ liệu | Có schema MySQL gồm 17 bảng và một view, dữ liệu mẫu và truy vấn kiểm tra. Các bảng nghiệp vụ chưa đồng nghĩa đã có API tương ứng. |
+| Backend | Các handler Python phục vụ xác thực, quản lý lưu trú, hóa đơn, thanh toán, cơ sở vật chất, điện nước, bảo trì và kiểm tra kết nối. |
+| Cơ sở dữ liệu | Schema MySQL gồm 17 bảng và view `v_room_availability`, kèm dữ liệu mẫu và truy vấn kiểm tra. |
 | Hạ tầng | SAM template khai báo REST API và bảy Lambda, nhận thông tin MySQL, subnet và security group từ bên ngoài. |
-| Giao diện, các nghiệp vụ còn lại | Chưa có mã triển khai trong repository; là phạm vi dự kiến. |
-| Môi trường AWS | Đã ghi nhận các bước chuẩn bị trong [AWS Foundation](../aws/aws-foundation.md); chưa có minh chứng SDMS đã hoạt động trên AWS. |
+| Giao diện | [React và Vite](../../frontend/README.md) cung cấp các màn hình theo vai trò, dùng máy chủ Python cục bộ hoặc API Gateway. |
+| Môi trường AWS | Nhóm đã kiểm tra [giao diện kết nối AWS](../../evidence/week-04/README.md#giao-diện-react), [thanh toán trên RDS](../../evidence/week-04/README.md#thanh-toán-qua-api-gateway) và [CloudWatch](../../evidence/week-04/README.md#giám-sát-aws). |
 
-## 2. Người dùng và chức năng dự kiến
+## 2. Người dùng và chức năng
 
-Schema có ba vai trò `ADMIN`, `STAFF` và `STUDENT`. Bảng sau mô tả trách nhiệm dự kiến để định hướng phát triển. Nhóm `/api` đã có đăng nhập và phân quyền theo vai trò.
+[Backend](../../backend/handlers/access.py) kiểm tra JWT và trạng thái tài khoản. Các API nghiệp vụ giới hạn thao tác theo vai trò và quyền sở hữu dữ liệu.
 
-| Vai trò | Chức năng dự kiến |
+| Vai trò | Chức năng chính |
 | --- | --- |
-| Quản trị viên (`ADMIN`) | Quản lý người dùng và cấu hình, theo dõi hoạt động của hệ thống. |
-| Nhân viên (`STAFF`) | Quản lý tòa nhà và phòng, duyệt đăng ký, quản lý hợp đồng, hóa đơn và yêu cầu sửa chữa. |
+| Quản trị viên (`ADMIN`) | Thực hiện nghiệp vụ của nhân viên, quản lý tài khoản và xóa dữ liệu cơ sở vật chất khi không vướng ràng buộc. |
+| Nhân viên (`STAFF`) | Quản lý hồ sơ, tòa nhà và phòng, duyệt đăng ký, quản lý hợp đồng, điện nước, hóa đơn, tra cứu giao dịch và xử lý yêu cầu sửa chữa. |
 | Sinh viên (`STUDENT`) | Xem phòng, đăng ký cư trú, xem hợp đồng và hóa đơn, thanh toán giả lập, gửi yêu cầu sửa chữa và xem thông báo của mình. |
 
 ## 3. Kiến trúc tổng thể
 
-Sơ đồ sau thể hiện đường đi của các API được khai báo trong SAM template. Các API nghiệp vụ yêu cầu Bearer JWT. Hiện giao diện người dùng chưa được triển khai. Cơ sở dữ liệu và mạng được chuẩn bị riêng.
+Trên [AWS Amplify Hosting](../../infra/frontend.md), [ứng dụng React](../../frontend/src/api.js) gọi API trên cùng tên miền. Amplify chuyển tiếp yêu cầu đến stage của API Gateway. Khi chạy React trên máy cá nhân và gọi trực tiếp API Gateway, đặt `VITE_API_BASE_URL` bằng URL stage. Nhóm quản lý dùng tiền tố `/api`. Các đường dẫn cơ sở vật chất và `/health` nằm ngay sau stage. Khi chạy cục bộ, [Vite](../../frontend/vite.config.js) chuyển các đường dẫn này đến [máy chủ Python](../../backend/local_server.py) dùng chung handler với Lambda.
 
 ```mermaid
 flowchart LR
-    Client[Client] -->|HTTPS| API[API Gateway REST API]
+    Client[React] -->|HTTPS| Amplify[AWS Amplify Hosting]
+    Amplify -->|HTTPS| API[API Gateway REST API]
     API -->|/api| Management[Management Lambda JWT]
     API -->|GET /health| Health[Health Lambda]
     API -->|/buildings| Building[Building Lambda]
@@ -54,17 +55,17 @@ flowchart LR
 - RDS/MySQL cần có đường mạng và security group cho phép Lambda kết nối. Template không tạo VPC, subnet, security group hay RDS.
 - S3 để lưu ảnh sửa chữa và SNS để gửi thông báo là hướng mở rộng; template và backend hiện chưa triển khai tích hợp này.
 
-Chi tiết tài nguyên và tham số nằm tại [SAM template](../../infra/template.yaml) và [AWS Foundation](../aws/aws-foundation.md).
+Chi tiết tài nguyên và tham số nằm tại [SAM template](../../infra/template.yaml) và [hướng dẫn triển khai](../../infra/README.md).
 
 ## 4. Thiết kế backend
 
-Backend tách trách nhiệm theo các tầng:
+Một yêu cầu thanh toán đi qua các tầng sau.
 
 | Tầng | Trách nhiệm | Hiện có |
 | --- | --- | --- |
-| Handler | Nhận sự kiện API Gateway, đọc đầu vào, gọi service và chuyển kết quả hoặc lỗi thành HTTP response. | `backend/handlers/building.py`, `backend/handlers/health.py`, `backend/handlers/facilities.py` |
-| Service | Kiểm tra dữ liệu, áp dụng quy tắc nghiệp vụ và chuyển lỗi toàn vẹn dữ liệu thành lỗi nghiệp vụ. | `backend/services/building_service.py`, `facility_service.py`, `utility_service.py` |
-| Repository | Thực hiện truy vấn có tham số, quản lý commit/rollback và đóng kết nối. | `backend/repositories/building_repository.py`, `facility_repository.py` |
+| Handler | Nhận yêu cầu, xác thực tài khoản, đọc `Idempotency-Key` và trả phản hồi HTTP. | [management.py](../../backend/handlers/management.py) |
+| Service | Kiểm tra quyền sở hữu, trạng thái hóa đơn và khóa chống trùng trước khi ghi giao dịch. | [payment_service.py](../../backend/services/payment_service.py) |
+| Repository | Khóa dòng hóa đơn, truy vấn theo khóa và quản lý commit hoặc rollback. | [management_repository.py](../../backend/repositories/management_repository.py) |
 | Configuration | Đọc cấu hình và tạo kết nối MySQL qua PyMySQL. | `backend/config/settings.py`, `backend/config/database.py` |
 
 Luồng tòa nhà: API Gateway → handler → service → repository → MySQL; kết quả đi ngược lại qua handler. Handler kiểm tra ID và JSON, service kiểm tra các trường và repository dùng truy vấn tham số hóa. Với thao tác ghi, repository commit khi thành công và rollback khi có lỗi.
@@ -78,8 +79,10 @@ Health handler kiểm tra MySQL bằng `SELECT 1`: trả HTTP 200 khi kết nố
 | GET | `/health` | Kiểm tra kết nối cơ sở dữ liệu. |
 | GET, POST | `/buildings` | Liệt kê hoặc tạo tòa nhà. |
 | GET, PUT, PATCH, DELETE | `/buildings/{id}` | Xem, thay thế, cập nhật một phần hoặc xóa tòa nhà. |
+| GET, POST | `/api/payments` | Tra cứu giao dịch hoặc thanh toán giả lập. Chỉ sinh viên sở hữu hóa đơn được gửi POST. |
+| GET | `/api/payments/{id}` | Xem chi tiết giao dịch trong phạm vi được phép. |
 
-API tòa nhà trả `400` khi dữ liệu không hợp lệ, `404` khi không tìm thấy, `409` khi trùng mã hoặc bị ràng buộc tham chiếu và `500` khi có lỗi máy chủ. Chi tiết trường dữ liệu, mã phản hồi và ví dụ tại [building-api.md](building-api.md). Xem [API phòng, giường, điện nước và bảo trì](facilities-api.md) để tra cứu các đường dẫn và dữ liệu mẫu. Xem [API JWT, cư trú và hóa đơn](../management-api.md). Thanh toán chưa được triển khai.
+Tra cứu trường dữ liệu và mã phản hồi tại [API tòa nhà](building-api.md), [API phòng, giường, điện nước và bảo trì](facilities-api.md), [API JWT, cư trú và hóa đơn](../management-api.md) và [API thanh toán](payment-api.md).
 
 ## 5. Thiết kế dữ liệu
 
@@ -104,19 +107,17 @@ Các ràng buộc trên không tự triển khai toàn bộ nghiệp vụ. Khi d
 
 Đơn giá áp dụng theo tháng, chọn mốc hiệu lực gần nhất không sau tháng ghi chỉ số. Backend cần kiểm tra tính liên tục của chỉ số, thời gian cư trú và tổng phân bổ bằng tiền tiêu thụ trước khi ghi phí vào hóa đơn. Phiếu bảo trì bắt buộc có tòa nhà, có thể thêm phòng, giường và hợp đồng.
 
-## 6. Luồng nghiệp vụ dự kiến
+## 6. Luồng nghiệp vụ
 
-Các luồng dưới đây định hướng thiết kế, hiện chưa có handler hoặc service tương ứng:
-
-1. **Đăng ký cư trú:** sinh viên chọn phòng và khoảng thời gian; tạo đăng ký chờ duyệt. Nhân viên duyệt hoặc từ chối; khi duyệt cần kiểm tra tình trạng phòng, sức chứa và tạo hợp đồng trong cùng transaction. Các trạng thái và ràng buộc cuối cùng cần được xác định trước khi triển khai.
-2. **Hóa đơn và thanh toán:** tạo hóa đơn theo hợp đồng và tháng; sinh viên gửi yêu cầu thanh toán giả lập. Dùng `idempotency_key` để nhận biết yêu cầu lặp và cập nhật thanh toán cùng trạng thái hóa đơn nhất quán trong transaction.
-3. **Sửa chữa:** sinh viên gửi yêu cầu gắn với hợp đồng; nhân viên tiếp nhận và cập nhật tiến độ. Nếu hỗ trợ ảnh, lưu đối tượng vào S3 và metadata trong `documents`, xử lý rõ trường hợp tải tệp hoặc ghi metadata thất bại.
-4. **Thông báo:** lưu nội dung và người nhận trong `notifications`; tích hợp SNS là hướng dự kiến, cần xác định kênh nhận, quyền và cách xử lý gửi thất bại.
+1. **Lưu trú.** Sinh viên gửi đơn `PENDING`. Khi duyệt, hệ thống kiểm tra giường trống và tạo hợp đồng `RESERVED` trong cùng giao dịch. Hợp đồng chuyển sang `ACTIVE` khi nhận phòng và `COMPLETED` khi trả phòng.
+2. **Điện nước.** Nhân viên ghi chỉ số theo phòng và phân bổ tiền theo hợp đồng. Tổng các phần phải khớp chi phí của phòng. Hệ thống cập nhật hóa đơn chưa thanh toán nếu chưa có giao dịch đang xử lý hoặc thành công.
+3. **Thanh toán.** Sinh viên gửi mã hóa đơn và `Idempotency-Key`. Backend lấy tổng tiền từ hóa đơn, ghi giao dịch `SUCCESS` và cập nhật hóa đơn thành `PAID` trong cùng giao dịch MySQL. Gửi lại cùng khóa cho cùng hóa đơn trả về kết quả đã ghi.
+4. **Bảo trì và thông báo.** Sinh viên báo hỏng tại vị trí thuộc hợp đồng đang hoạt động và theo dõi kết quả xử lý. Giao diện đọc thông báo cá nhân từ `GET /api/notifications`.
 
 ## 7. Bảo mật, vận hành và giới hạn
 
 - Xem [xác thực, phân quyền và CORS](../management-api.md).
-- Dùng quyền IAM và tài khoản MySQL tối thiểu; kiểm tra việc sử dụng `LabRole` theo quy định Learner Lab. Template hiện chưa chỉ định `LabRole` cho Lambda, vì vậy cần xác nhận cách cấp role và quyền triển khai trước khi deploy.
+- Lambda nhận ARN của role thực thi qua tham số `LambdaExecutionRoleArn`. Nhóm dùng `LabRole` theo quy định của Learner Lab.
 - Giữ RDS trong mạng riêng, chỉ cho phép kết nối MySQL cần thiết từ security group Lambda. Giá trị `DBPassword` trong template có `NoEcho` nhưng vẫn được truyền vào biến môi trường Lambda; không đưa bí mật vào repository hoặc log và cần xem xét Secrets Manager khi mở rộng.
 - Theo dõi lỗi và log Lambda qua CloudWatch khi triển khai; không ghi mật khẩu, token hoặc dữ liệu cá nhân nhạy cảm vào log. Chưa có cấu hình alarm trong template hiện tại.
 - Kết nối MySQL hiện được mở và đóng theo thao tác repository; cần đánh giá giới hạn kết nối khi tăng số Lambda đồng thời. Chưa có chỉ tiêu hiệu năng hay khả dụng được kiểm chứng.
@@ -126,5 +127,4 @@ Các luồng dưới đây định hướng thiết kế, hiện chưa có handl
 
 - Chạy unit test với `python -m pytest -q -p no:cacheprovider`. Unit test dùng mock không thay thế kiểm thử MySQL thực tế.
 - Integration test tòa nhà được bật riêng bằng `RUN_MYSQL_INTEGRATION=1`; test tạo và xóa dữ liệu trên MySQL đã cấu hình, vì vậy chỉ chạy trên cơ sở dữ liệu phát triển. Xem [README](../../README.md) để thiết lập.
-- Khi phát triển nghiệp vụ, bổ sung kiểm thử ràng buộc, giao dịch đồng thời, phân quyền, yêu cầu lặp và lỗi tích hợp tương ứng. Khi triển khai, kiểm tra stack, log, API có ký IAM và kết nối MySQL; build SAM thành công chưa chứng minh hệ thống chạy trên AWS.
-- Ưu tiên hoàn thiện xác thực và phân quyền, các API nghiệp vụ, xử lý giao dịch và tích hợp S3/SNS theo phạm vi trong [README](../../README.md). Tình trạng AWS và các kiểm tra còn thiếu được theo dõi tại [AWS Foundation](../aws/aws-foundation.md).
+- Xem [cấu hình kiểm thử MySQL](../../README.md#kiểm-thử) để chạy các bài cần dữ liệu mẫu và khóa dòng. Trên AWS, kiểm tra JWT, trạng thái API, kết quả trên RDS và nhật ký Lambda theo [kịch bản tuần 4](../reports/week-04.md#kịch-bản-trình-diễn).

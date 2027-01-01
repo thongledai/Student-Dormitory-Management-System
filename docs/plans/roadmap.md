@@ -2,11 +2,11 @@
 
 ## 1. Mục tiêu và cách theo dõi
 
-Lộ trình này cụ thể hóa kế hoạch bốn tuần của dự án Student Dormitory Management System trên AWS Learner Lab. Hệ thống sử dụng dữ liệu giả lập và thanh toán giả lập. Các tuần sau tuần 1 là kế hoạch, không khẳng định công việc đã được thực hiện hoặc đã có ngày hoàn thành cố định.
+Lộ trình này ghi lại kế hoạch bốn tuần của dự án Student Dormitory Management System trên AWS Learner Lab. Hệ thống sử dụng dữ liệu và thanh toán giả lập. Các mục tuần 1–3 giữ nguyên kế hoạch ban đầu. Xem [kết quả từng tuần](../../README.md#tiến-độ-theo-tuần) và [báo cáo tuần 4](../reports/week-04.md) để đối chiếu với phiên bản ngày 31/12/2026.
 
 Một hạng mục chỉ được đánh dấu hoàn thành khi có mã nguồn hoặc tài liệu tương ứng, đã được review, có kết quả kiểm tra phù hợp và lưu minh chứng khi cần. Cập nhật trạng thái thực tế, người phụ trách và liên kết minh chứng trong báo cáo hoặc worklog của nhóm; không đánh dấu hoàn thành chỉ vì đã tạo nhánh hoặc cấu hình tài nguyên.
 
-## 2. Điểm xuất phát
+## 2. Điểm xuất phát ở tuần 1
 
 | Hạng mục | Trạng thái được ghi nhận trong repository |
 | --- | --- |
@@ -59,14 +59,16 @@ Một hạng mục chỉ được đánh dấu hoàn thành khi có mã nguồn 
 
 ### Tuần 4 — Kiểm thử tổng thể, báo cáo và demo
 
-**Mục tiêu:** ổn định hệ thống, chuẩn bị sản phẩm và minh chứng để báo cáo.
+**Cập nhật ngày 31/12/2026** · [Báo cáo và nhật ký](../reports/week-04.md) · [65 ảnh minh chứng](../../evidence/week-04/README.md)
 
-- [ ] Chạy lại unit test, integration test và kiểm thử từ đầu đến cuối trên phiên bản dự kiến demo; ghi rõ môi trường và kết quả.
-- [ ] Kiểm thử luồng chính và các trường hợp lỗi: hết chỗ, duyệt đồng thời, thanh toán lặp, truy cập sai quyền, lỗi kết nối MySQL và lỗi tích hợp dịch vụ.
-- [ ] Kiểm tra cấu hình và chi phí thực tế, quyền IAM, truy cập mạng, log và thông tin nhạy cảm; xử lý các lỗi ưu tiên trước demo.
-- [ ] Hoàn thiện tài liệu cài đặt, kiến trúc, API, hướng dẫn triển khai, worklog và báo cáo; ghi rõ phần AI hỗ trợ và giới hạn chưa hoàn thành.
-- [ ] Chuẩn bị kịch bản demo bằng dữ liệu giả lập, minh chứng có thời gian và Region phù hợp, cùng phương án trình bày khi Learner Lab hết phiên hoặc dịch vụ không sẵn sàng.
-- [ ] Sau demo, kiểm tra và xử lý tài nguyên theo quy định lab và nhu cầu lưu dữ liệu; ghi nhận việc dừng hoặc xóa và chi phí nếu có.
+- [x] Kiểm tra [thanh toán từ React](../../evidence/week-04/frontend/06-payment-rds.png), [gửi lại yêu cầu qua API Gateway](../../evidence/week-04/README.md#thanh-toán-qua-api-gateway) và đối soát giao dịch trên RDS.
+- [x] Kiểm tra [quản lý phòng, hồ sơ, phân bổ điện, bảo trì và trả phòng](../../evidence/week-04/README.md#giao-diện-react).
+- [x] [Triển khai React trên AWS Amplify](../../evidence/week-04/README.md#triển-khai-giao-diện-trên-aws-amplify) và bổ sung [hướng dẫn theo vai trò](../user-guide.md).
+- [x] Chạy [98 bài trên nhánh kiểm thử với MySQL](../../evidence/week-04/README.md#kiểm-thử-với-mysql), gồm duyệt đơn và thanh toán đồng thời. Kiểm tra lại pytest mặc định, kiểm thử Frontend và build sau hợp nhất.
+- [x] Kiểm tra [CloudWatch](../../evidence/week-04/README.md#giám-sát-aws), đặt thời hạn lưu log và [rà soát tài nguyên](../../evidence/week-04/README.md#tối-ưu-tài-nguyên-aws).
+- [x] Cập nhật [hướng dẫn chạy](../../README.md), báo cáo, phân công, phạm vi AI hỗ trợ và [kịch bản trình diễn khi có hoặc hết phiên lab](../reports/week-04.md#kịch-bản-trình-diễn).
+- [ ] Chạy tất cả các bài kiểm thử với MySQL trên phiên bản sau hợp nhất. Rà soát các điều kiện Postman còn thiếu, lỗi kết nối và lỗi tích hợp dịch vụ.
+- [ ] Trước buổi trình diễn, kiểm tra quyền IAM, mạng, thông tin nhạy cảm và ngân sách thực tế. Sau buổi trình diễn, ghi nhận chi phí và các tài nguyên đã dừng, xóa hoặc giữ lại theo quy định của lab.
 
 **Tiêu chí hoàn thành:** có phiên bản được review, kết quả kiểm thử, tài liệu và kịch bản demo nhất quán; các lỗi còn lại có mức độ ảnh hưởng và người theo dõi.
 

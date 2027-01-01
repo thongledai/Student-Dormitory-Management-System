@@ -1,16 +1,28 @@
 # Minh chứng thực hiện tuần 4
 
-Tuần 4 có 65 ảnh minh chứng trong 5 thư mục. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
+[Báo cáo tuần 4](../../docs/reports/week-04.md) · [Kịch bản trình diễn](../../docs/reports/week-04.md#kịch-bản-trình-diễn) · [Hướng dẫn kiểm thử](../../README.md#kiểm-thử)
+
+Tuần 4 có **65 ảnh minh chứng** trong 5 thư mục. Cột **Commit** dẫn đến lần đầu từng ảnh được thêm vào kho mã.
 
 ## Công việc và kết quả chính
 
-- [Giao diện React](#giao-diện-react) (43 ảnh) — Tích hợp API, kiểm tra các nghiệp vụ quản lý ký túc xá và triển khai trên AWS Amplify.
+- [Giao diện React](#giao-diện-react) (43 ảnh) — 36 ảnh tích hợp API và kiểm tra nghiệp vụ, 7 ảnh [triển khai trên AWS Amplify](#triển-khai-giao-diện-trên-aws-amplify).
 - [Kiểm thử với MySQL](#kiểm-thử-với-mysql) (3 ảnh) — Chạy bộ kiểm thử pytest với cơ sở dữ liệu MySQL riêng.
-- [API thanh toán](#api-thanh-toán) (7 ảnh) — Kiểm tra cách API xử lý yêu cầu gửi lại và đối chiếu giao dịch trên Amazon RDS.
+- [API thanh toán](#thanh-toán-qua-api-gateway) (7 ảnh) — Kiểm tra cách API xử lý yêu cầu gửi lại và đối chiếu giao dịch trên Amazon RDS.
 - [Giám sát AWS](#giám-sát-aws) (3 ảnh) — Kiểm tra tài nguyên, nhật ký và chỉ số Lambda trên CloudWatch.
 - [Tối ưu tài nguyên AWS](#tối-ưu-tài-nguyên-aws) (9 ảnh) — Rà soát cấu hình, điều chỉnh thời gian lưu nhật ký và dọn dẹp hàm Lambda không sử dụng.
 
+### Đối chiếu ba hóa đơn
+
+| Hợp đồng | Hóa đơn | Nội dung đối chiếu                                                                    | Kết quả                                                                                                                                     |
+| -------- | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| #7       | #6      | [Thanh toán từ React](frontend/03-payment-created.png)                                | [RDS ghi nhận một giao dịch 610.000 đồng](frontend/06-payment-rds.png).                                                                     |
+| #8       | #7      | [Phân bổ tiền điện phòng 409](frontend/18-allocate-electricity-costs-by-contract.jpg) | [Hóa đơn 700.000 đồng](frontend/19-invoice-updated-after-electricity-allocation.jpg) gồm 600.000 đồng tiền phòng và 100.000 đồng tiền điện. |
+| #9       | #8      | [Gửi lại yêu cầu thanh toán](#thanh-toán-qua-api-gateway)                             | [RDS ghi nhận một giao dịch 350.000 đồng](payment/07-rds-idempotency-verification.png).                                                     |
+
 ## Giao diện React
+
+[Hướng dẫn chạy React](../../frontend/README.md) · [Triển khai trên AWS Amplify](../../infra/frontend.md)
 
 ### Thanh toán giả lập và đối soát
 
@@ -87,42 +99,53 @@ Tuần 4 có 65 ảnh minh chứng trong 5 thư mục. Cột **Commit** dẫn đ
 
 ## Kiểm thử với MySQL
 
-| Nội dung | Đường dẫn ảnh | Commit |
+| Nội dung và kết quả | Đường dẫn ảnh | Commit |
 |---|---|---|
-| Kết quả chạy pytest ban đầu | [`01-pytest-baseline.png`](testing/01-pytest-baseline.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
-| Cơ sở dữ liệu MySQL dành cho kiểm thử | [`02-mysql-test-database.png`](testing/02-mysql-test-database.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
-| Tất cả kiểm thử pytest với MySQL đều đạt | [`03-pytest-full-mysql-passed.png`](testing/03-pytest-full-mysql-passed.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
+| **Kết quả chạy pytest ban đầu** — 85 bài đạt, 13 bài cần bật kiểm thử MySQL. | [`01-pytest-baseline.png`](testing/01-pytest-baseline.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
+| **Dữ liệu mẫu trên MySQL** — Cơ sở dữ liệu thử nghiệm có 10 sinh viên, 5 phòng, 6 hợp đồng và 5 hóa đơn. | [`02-mysql-test-database.png`](testing/02-mysql-test-database.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
+| **Kiểm thử với MySQL** — 98/98 bài đạt trong 37,67 giây, gồm cả duyệt đơn và thanh toán đồng thời. | [`03-pytest-full-mysql-passed.png`](testing/03-pytest-full-mysql-passed.png) | [`1d6d45d`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/1d6d45d676b1a9eed679754e9dde5d199378a71d) |
 
-## API thanh toán
+### Kiểm tra sau khi hợp nhất
 
-| Nội dung | Đường dẫn ảnh | Commit |
+Ngày 31/12/2026, mã nguồn tại `acbaf52` gồm 98 bài trên và 57 bài [kiểm tra định tuyến](../../tests/test_local_routes.py) từ commit `943e168`. Bảng ghi kết quả chạy cục bộ với Python 3.13.6 và Node.js 24.16.0. Các kết quả này được ghi bằng văn bản, tách riêng với ba ảnh trên.
+
+| Thư mục     | Lệnh                                                                 | Kết quả                                                      |
+| ----------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Gốc         | `python -m pytest tests/ -q -rs`                                     | 142 đạt, 13 bỏ qua do chưa bật MySQL, 0 thất bại.            |
+| Gốc         | `python -m pytest tests/test_local_routes.py -q -p no:cacheprovider` | 57/57 đạt. Các bài này đã nằm trong lần chạy toàn bộ ở trên. |
+| `frontend/` | `npm test`                                                           | 11/11 đạt.                                                   |
+| `frontend/` | `npm run build`                                                      | Vite tạo thành công bản build trong `dist/`.                 |
+
+## Thanh toán qua API Gateway
+
+| Nội dung và kết quả | Đường dẫn ảnh | Commit |
 |---|---|---|
-| Tạo hồ sơ sinh viên thử nghiệm | [`01-create-test-student.png`](payment/01-create-test-student.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Đăng nhập thành công bằng tài khoản sinh viên thử nghiệm | [`02-test-student-login-success.png`](payment/02-test-student-login-success.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Tạo hóa đơn thử nghiệm | [`03-create-test-invoice.png`](payment/03-create-test-invoice.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Tạo giao dịch thanh toán (HTTP 201) | [`04-payment-created-201.png`](payment/04-payment-created-201.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Gửi lại yêu cầu và nhận kết quả giao dịch đã tạo (HTTP 200) | [`05-payment-replay-200.png`](payment/05-payment-replay-200.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Từ chối thanh toán trùng (HTTP 409) | [`06-payment-duplicate-409.png`](payment/06-payment-duplicate-409.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
-| Đối chiếu dữ liệu trên Amazon RDS để xác nhận giao dịch chỉ được ghi một lần | [`07-rds-idempotency-verification.png`](payment/07-rds-idempotency-verification.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Hồ sơ sinh viên** — Tạo hồ sơ thử nghiệm để kiểm tra quyền sở hữu hóa đơn. | [`01-create-test-student.png`](payment/01-create-test-student.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Đăng nhập** — Tài khoản sinh viên thử nghiệm đăng nhập thành công. | [`02-test-student-login-success.png`](payment/02-test-student-login-success.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Tạo hóa đơn thử nghiệm** — Hóa đơn #8 ở trạng thái `UNPAID`, tổng tiền 350.000 đồng. | [`03-create-test-invoice.png`](payment/03-create-test-invoice.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Thanh toán lần đầu** — HTTP 201, giao dịch #6 có trạng thái `SUCCESS`. | [`04-payment-created-201.png`](payment/04-payment-created-201.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Gửi lại cùng khóa** — HTTP 200, hai lần trả về cùng mã giao dịch. | [`05-payment-replay-200.png`](payment/05-payment-replay-200.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Gửi khóa khác** — HTTP 409 vì hóa đơn đã thanh toán. | [`06-payment-duplicate-409.png`](payment/06-payment-duplicate-409.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
+| **Đối soát trên RDS** — Hóa đơn `PAID`, `success_count = 1`, số tiền đã trả khớp tổng hóa đơn. | [`07-rds-idempotency-verification.png`](payment/07-rds-idempotency-verification.png) | [`acf8e96`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/acf8e96f3fa8f99a3ef800ad98043ce276fb99c8) |
 
 ## Giám sát AWS
 
-| Nội dung | Đường dẫn ảnh | Commit |
+| Nội dung và kết quả | Đường dẫn ảnh | Commit |
 |---|---|---|
-| Xác minh tài nguyên đã triển khai trên AWS | [`01-aws-resource-verification.png`](aws/01-aws-resource-verification.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
-| Xem nhật ký của dịch vụ quản lý trên CloudWatch Logs | [`02-cloudwatch-management-logs.png`](aws/02-cloudwatch-management-logs.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
-| Theo dõi chỉ số Lambda trên CloudWatch | [`03-cloudwatch-lambda-metrics.png`](aws/03-cloudwatch-lambda-metrics.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
+| **Xác minh tài nguyên đã triển khai trên AWS** — Đầu ra CloudFormation của `sdms-dev` và danh sách hàm Lambda tại `us-east-1` trước khi dọn dẹp. | [`01-aws-resource-verification.png`](aws/01-aws-resource-verification.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
+| **Xem nhật ký của dịch vụ quản lý trên CloudWatch Logs** — Đối chiếu mã yêu cầu, thời gian chạy, khởi tạo và bộ nhớ sử dụng. | [`02-cloudwatch-management-logs.png`](aws/02-cloudwatch-management-logs.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
+| **Theo dõi chỉ số Lambda trên CloudWatch** — 48 lượt gọi, trung bình 461 ms, tối đa 3 lượt thực thi đồng thời. Trong khoảng quan sát, `Errors` và `Throttles` đều bằng 0. | [`03-cloudwatch-lambda-metrics.png`](aws/03-cloudwatch-lambda-metrics.png) | [`567e770`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/567e770bdf22d5517851e915772bb5eb4cbb1f6d) |
 
 ## Tối ưu tài nguyên AWS
 
-| Nội dung | Đường dẫn ảnh | Commit |
+| Nội dung và kết quả | Đường dẫn ảnh | Commit |
 |---|---|---|
-| Kiểm tra cấu hình Amazon RDS | [`01-rds-configuration.png`](optimization/01-rds-configuration.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Kiểm tra cấu hình AWS Lambda | [`02-lambda-configuration.png`](optimization/02-lambda-configuration.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Thời gian lưu nhật ký CloudWatch trước khi điều chỉnh | [`03-cloudwatch-retention-before.png`](optimization/03-cloudwatch-retention-before.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Thời gian lưu nhật ký CloudWatch sau khi điều chỉnh | [`04-cloudwatch-retention-after.png`](optimization/04-cloudwatch-retention-after.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Rà soát các bản chụp nhanh của Amazon RDS | [`05-rds-snapshot-audit.png`](optimization/05-rds-snapshot-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Kiểm tra NAT Gateway | [`06-nat-gateway-audit.png`](optimization/06-nat-gateway-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Rà soát tài nguyên do CloudFormation quản lý | [`07-cloudformation-resource-audit.png`](optimization/07-cloudformation-resource-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Kiểm tra hàm Lambda khởi tạo cơ sở dữ liệu | [`08-db-init-lambda-audit.png`](optimization/08-db-init-lambda-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
-| Dọn dẹp hàm Lambda không còn sử dụng | [`09-unused-lambda-cleanup.png`](optimization/09-unused-lambda-cleanup.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Kiểm tra cấu hình Amazon RDS** — `db.t3.micro`, 20 GB `gp3`, Single-AZ, lưu bản sao lưu tự động 7 ngày. | [`01-rds-configuration.png`](optimization/01-rds-configuration.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Kiểm tra cấu hình AWS Lambda** — 7 hàm của ứng dụng có 256 MB bộ nhớ và thời gian chờ 30 giây. Hàm khởi tạo có thời gian chờ 120 giây. | [`02-lambda-configuration.png`](optimization/02-lambda-configuration.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Thời gian lưu nhật ký CloudWatch trước khi điều chỉnh** — 8 nhóm log SDMS chưa đặt thời hạn lưu. | [`03-cloudwatch-retention-before.png`](optimization/03-cloudwatch-retention-before.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Thời gian lưu nhật ký CloudWatch sau khi điều chỉnh** — Cả 8 nhóm log có `RetentionDays = 30`. | [`04-cloudwatch-retention-after.png`](optimization/04-cloudwatch-retention-after.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Rà soát các bản chụp nhanh của Amazon RDS** — Hai snapshot thủ công có trạng thái `available`. | [`05-rds-snapshot-audit.png`](optimization/05-rds-snapshot-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Kiểm tra NAT Gateway** — Ảnh chỉ hiển thị lệnh lọc theo VPC, chưa đủ để xác nhận số NAT Gateway. | [`06-nat-gateway-audit.png`](optimization/06-nat-gateway-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Rà soát tài nguyên do CloudFormation quản lý** — Stack `sdms-dev` quản lý 7 hàm Lambda. | [`07-cloudformation-resource-audit.png`](optimization/07-cloudformation-resource-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Kiểm tra hàm Lambda khởi tạo cơ sở dữ liệu** — Hàm nằm ngoài danh sách ở ảnh 07, danh sách `EventSourceMappings` rỗng. | [`08-db-init-lambda-audit.png`](optimization/08-db-init-lambda-audit.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
+| **Dọn dẹp hàm Lambda không còn sử dụng** — Thao tác xóa trả HTTP 204. Danh sách còn 7 hàm có tiền tố `sdms-`. | [`09-unused-lambda-cleanup.png`](optimization/09-unused-lambda-cleanup.png) | [`abcb12c`](https://github.com/thongledai/Student-Dormitory-Management-System/commit/abcb12c4a251a4d065925bcec840f96feb36b3ec) |
