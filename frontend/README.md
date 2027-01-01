@@ -2,6 +2,12 @@
 
 [Bản thiết kế Figma](https://www.figma.com/design/Tl0erKxqkN6vOd4wRfC4OE/SDMS) · [Hướng dẫn backend](../docs/management-api.md)
 
+## Triển khai online
+
+[Mở SDMS trên AWS Amplify](https://dev.d36u7u9egxngnr.amplifyapp.com) · [Hướng dẫn cập nhật và kiểm tra website](../infra/frontend.md)
+
+Frontend sử dụng API Gateway của stack `sdms-dev` qua tên miền Amplify. Trong Learner Lab, dùng `python infra/deploy_frontend.py --amplify --verify` để kiểm tra bản đang chạy.
+
 ## Chạy trên Windows
 
 Dùng Python 3.13, Node.js 22.12+ và MySQL 8. Mở hai terminal tại thư mục gốc. Dừng bản local_api.py cũ nếu cổng 3000 đang bận. Dùng database thử nghiệm vì tạo, sửa và khóa tài khoản đều ghi thật.
@@ -30,9 +36,9 @@ npm run dev
 
 Mở http://127.0.0.1:5173 và đăng nhập bằng tài khoản ACTIVE đã tạo từ backend. Với database mới chưa có ADMIN hoạt động, dùng `python -m backend.bootstrap_admin` tại thư mục gốc. Không dùng tài khoản demo cũ của React.
 
-Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi dùng AWS, đặt `VITE_API_BASE_URL` bằng URL stage của API Gateway (có hoặc không có hậu tố `/api`) trước khi khởi động Vite hoặc build. Đặt `CORS_ORIGIN` của backend đúng origin của frontend.
+Vite chuyển các đường dẫn quản lý `/api/*`, cơ sở vật chất, điện nước, bảo trì và `/health` đến máy chủ phát triển tại `127.0.0.1:3000`. Khi muốn gọi trực tiếp API Gateway từ máy cá nhân, đặt `VITE_API_BASE_URL` bằng URL stage (có hoặc không có hậu tố `/api`) trước khi khởi động Vite. Đặt `CORS_ORIGIN` của backend đúng origin của frontend khi gọi chéo tên miền.
 
-[36 ảnh tích hợp React với AWS](../evidence/week-04/frontend/README.md) · [Báo cáo tuần 4](../docs/reports/week-04.md) · [Kịch bản trình diễn theo vai trò](../docs/reports/week-04.md#kịch-bản-trình-diễn)
+[43 ảnh tích hợp React và triển khai trên Amplify](../evidence/week-04/README.md#giao-diện-react) · [Báo cáo tuần 4](../docs/reports/week-04.md) · [Kịch bản trình diễn theo vai trò](../docs/reports/week-04.md#kịch-bản-trình-diễn)
 
 ## Kiểm tra nhanh
 

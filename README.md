@@ -2,6 +2,10 @@
 
 Đồ án cuối kỳ môn **Điện toán đám mây** về quản lý ký túc xá sinh viên trên AWS Learner Lab. Sinh viên có thể đăng ký chỗ ở, theo dõi hợp đồng, báo hỏng và thanh toán hóa đơn. Quản trị viên và nhân viên quản lý phòng, duyệt đơn, phân bổ tiền điện nước và xác nhận trả phòng. Hệ thống dùng dữ liệu giả lập và không chuyển tiền thật.
 
+[Truy cập SDMS trên AWS Amplify](https://dev.d36u7u9egxngnr.amplifyapp.com) · [Hướng dẫn sử dụng hệ thống](docs/user-guide.md)
+
+**Hướng dẫn theo vai trò** · [Quản trị viên (ADMIN)](docs/user-guide-admin.md) · [Nhân viên (STAFF)](docs/user-guide-staff.md) · [Sinh viên (STUDENT)](docs/user-guide-student.md)
+
 | Sinh viên thực hiện | MSSV     |
 | ------------------- | -------- |
 | Lê Châu Dưỡng       | 24110189 |
@@ -24,7 +28,7 @@
 | [Tuần 1](docs/reports/week-01.md) | Thiết kế hệ thống và schema MySQL, xây dựng API tòa nhà, kiểm tra và đóng gói mẫu SAM.                                                  | [Nền tảng](evidence/week-01/README.md)       |
 | [Tuần 2](docs/reports/week-02.md) | Triển khai hai hàm Lambda, xác nhận kết nối RDS và truy vấn tòa nhà qua API Gateway.                                                    | [AWS và Backend](evidence/week-02/README.md) |
 | [Tuần 3](docs/reports/week-03.md) | Triển khai 7 hàm Lambda, kiểm tra quy trình từ đăng ký đến lập hóa đơn trên React. Cả 9 bài kiểm thử thanh toán trên MySQL đều đạt.     | [Tích hợp](evidence/week-03/README.md)       |
-| [Tuần 4](docs/reports/week-04.md) | Thanh toán từ React, thử gửi lại yêu cầu qua API Gateway, đối soát trên RDS, kiểm tra điện nước, bảo trì, trả phòng và giám sát Lambda. | [58 ảnh](evidence/week-04/README.md)         |
+| [Tuần 4](docs/reports/week-04.md) | Triển khai React trên Amplify, kiểm tra thanh toán, điện nước, bảo trì và trả phòng, đối soát trên RDS và giám sát Lambda.              | [65 ảnh](evidence/week-04/README.md)         |
 
 **Kết quả tuần 4.** [Hóa đơn 610.000 đồng](evidence/week-04/frontend/06-payment-rds.png) của hợp đồng #7 đã thanh toán thành công. Với [hóa đơn thử 350.000 đồng](evidence/week-04/README.md#thanh-toán-qua-api-gateway), API trả HTTP 201 lần đầu, 200 khi gửi lại cùng khóa và 409 khi đổi khóa sau khi thanh toán. RDS ghi nhận đúng một giao dịch thành công cho mỗi hóa đơn.
 
@@ -33,7 +37,7 @@ Xem [lộ trình](docs/plans/roadmap.md) và [các việc còn lại](docs/repor
 ## Kiến trúc
 
 - **Máy cục bộ** — [Vite](frontend/vite.config.js) chuyển `/api/*`, `/health` và các đường dẫn cơ sở vật chất như `/buildings`, `/rooms` và `/maintenance-requests` đến [máy chủ Python](backend/local_server.py) tại `127.0.0.1:3000`. Máy chủ gọi các handler dùng chung với Lambda và kết nối MySQL qua PyMySQL.
-- **AWS** — API Gateway chuyển yêu cầu đến Lambda. Backend xử lý qua các lớp Handler → Service → Repository rồi kết nối RDS qua VPC. Xem [thiết kế hệ thống](docs/architecture/design.md) và [sơ đồ dữ liệu](docs/architecture/erd.md).
+- **AWS** — [AWS Amplify Hosting](infra/frontend.md) phục vụ giao diện React và chuyển tiếp yêu cầu đến API Gateway để gọi Lambda. Backend xử lý qua các lớp Handler → Service → Repository rồi kết nối RDS qua VPC. Xem [thiết kế hệ thống](docs/architecture/design.md) và [sơ đồ dữ liệu](docs/architecture/erd.md).
 
 ## Chạy trên Windows
 
@@ -125,7 +129,7 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-Ngày 31/12/2026, [phiên bản sau khi hợp nhất](evidence/week-04/README.md#kiểm-tra-sau-khi-hợp-nhất) có **142 bài pytest đạt, 13 bài bỏ qua** do chưa bật MySQL. Frontend đạt **11/11 bài** và build thành công. [Ảnh MySQL 98/98](evidence/week-04/testing/03-pytest-full-mysql-passed.png) thuộc nhánh kiểm thử chưa có 57 bài [định tuyến cục bộ](tests/test_local_routes.py).
+Ngày 31/12/2026, [phiên bản `acbaf52` sau khi hợp nhất PR #30](evidence/week-04/README.md#kiểm-tra-sau-khi-hợp-nhất) có **142 bài pytest đạt, 13 bài bỏ qua** do chưa bật MySQL. Frontend đạt **11/11 bài** và build thành công. [Ảnh MySQL 98/98](evidence/week-04/testing/03-pytest-full-mysql-passed.png) thuộc nhánh kiểm thử chưa có 57 bài [định tuyến cục bộ](tests/test_local_routes.py).
 
 ### Bật kiểm thử tích hợp MySQL
 
@@ -148,8 +152,8 @@ Nếu dùng tên CSDL thử nghiệm khác, thay `dormitory_management` trong c�
 1. Khởi động AWS Learner Lab, kiểm tra [AWS CLI](docs/aws/aws-cli-setup.md) và phiên đăng nhập. Nhóm sử dụng `us-east-1`. Dùng ARN của `LabRole` có sẵn cho `LambdaExecutionRoleArn`.
 2. Chuẩn bị VPC, hai subnet riêng, DB Subnet Group và RDS MySQL. Chỉ cho phép kết nối MySQL từ nhóm bảo mật Lambda qua cổng 3306. Đối chiếu phiên bản schema trên RDS trước khi triển khai API mới.
 3. Làm theo [hướng dẫn AWS SAM](infra/README.md) để đóng gói, kiểm tra [template](infra/template.yaml) và triển khai. Truyền `DBPassword` và `JwtSecret` qua kênh bảo mật. Đặt `CorsOrigin` trùng với địa chỉ giao diện.
-4. Lấy `ApiUrl` có stage từ **CloudFormation → sdms-dev → Outputs**. Đặt `VITE_API_BASE_URL` trước khi chạy Vite theo [hướng dẫn kết nối React với AWS](frontend/README.md#minh-chứng-trên-aws). Đăng nhập bằng `ADMIN` hoặc `STAFF`, mở **Thông tin cá nhân → Kiểm tra kết nối** và đối chiếu [trạng thái API và RDS](evidence/week-04/frontend/07-api-health.png).
-5. Kiểm tra [CloudWatch](evidence/week-04/README.md#aws-và-cloudwatch), thẻ tài nguyên, ngân sách và xử lý tài nguyên cuối buổi theo quy định của lab. Nhóm đã [đặt thời hạn lưu log 30 ngày](evidence/week-04/optimization/04-cloudwatch-retention-after.png) trên môi trường lab. Mẫu SAM chưa khai báo thời hạn này.
+4. [Triển khai hoặc kiểm tra giao diện trên Amplify](infra/frontend.md). Nếu chạy React trên máy cá nhân, lấy `ApiUrl` có stage từ **CloudFormation → sdms-dev → Outputs** và đặt `VITE_API_BASE_URL` trước khi chạy Vite theo [hướng dẫn kết nối React với AWS](frontend/README.md#minh-chứng-trên-aws). Đăng nhập bằng `ADMIN` hoặc `STAFF`, mở **Thông tin cá nhân → Kiểm tra kết nối** và đối chiếu [trạng thái API và RDS](evidence/week-04/frontend/07-api-health.png).
+5. Kiểm tra [CloudWatch](evidence/week-04/README.md#giám-sát-aws), thẻ tài nguyên, ngân sách và xử lý tài nguyên cuối buổi theo quy định của lab. Nhóm đã [đặt thời hạn lưu log 30 ngày](evidence/week-04/optimization/04-cloudwatch-retention-after.png) trên môi trường lab. Mẫu SAM chưa khai báo thời hạn này.
 
 ## Cấu trúc dự án
 
@@ -158,7 +162,7 @@ Nếu dùng tên CSDL thử nghiệm khác, thay `dormitory_management` trong c�
 | [backend/](backend/)   | Cấu hình, Lambda handler, nghiệp vụ, truy cập dữ liệu và máy chủ cục bộ   |
 | [frontend/](frontend/) | Giao diện React và cấu hình Vite                                          |
 | [database/](database/) | Schema, tập lệnh nâng cấp, dữ liệu mẫu và truy vấn kiểm tra               |
-| [infra/](infra/)       | Mẫu AWS SAM và tập lệnh build                                             |
+| [infra/](infra/)       | Mẫu AWS SAM, tập lệnh build và [triển khai giao diện](infra/frontend.md)  |
 | [scripts/](scripts/)   | Công cụ kiểm tra tài khoản RDS và API tòa nhà                             |
 | [tests/](tests/)       | Kiểm thử đơn vị và tích hợp                                               |
 | [docs/](docs/)         | Kiến trúc, kế hoạch, báo cáo và nhật ký công việc                         |

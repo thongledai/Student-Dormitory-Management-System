@@ -12,7 +12,7 @@ Tài liệu mô tả phiên bản [tuần 4](../reports/week-04.md). Các giao d
 | Cơ sở dữ liệu | Schema MySQL gồm 17 bảng và view `v_room_availability`, kèm dữ liệu mẫu và truy vấn kiểm tra. |
 | Hạ tầng | SAM template khai báo REST API và bảy Lambda, nhận thông tin MySQL, subnet và security group từ bên ngoài. |
 | Giao diện | [React và Vite](../../frontend/README.md) cung cấp các màn hình theo vai trò, dùng máy chủ Python cục bộ hoặc API Gateway. |
-| Môi trường AWS | Nhóm đã kiểm tra [giao diện kết nối AWS](../../evidence/week-04/frontend/README.md), [thanh toán trên RDS](../../evidence/week-04/README.md#thanh-toán-qua-api-gateway) và [CloudWatch](../../evidence/week-04/README.md#aws-và-cloudwatch). |
+| Môi trường AWS | Nhóm đã kiểm tra [giao diện kết nối AWS](../../evidence/week-04/README.md#giao-diện-react), [thanh toán trên RDS](../../evidence/week-04/README.md#thanh-toán-qua-api-gateway) và [CloudWatch](../../evidence/week-04/README.md#giám-sát-aws). |
 
 ## 2. Người dùng và chức năng
 
@@ -26,11 +26,12 @@ Tài liệu mô tả phiên bản [tuần 4](../reports/week-04.md). Các giao d
 
 ## 3. Kiến trúc tổng thể
 
-Trên AWS, [ứng dụng React](../../frontend/src/api.js) lấy URL stage từ `VITE_API_BASE_URL`. Nhóm quản lý dùng tiền tố `/api`. Các đường dẫn cơ sở vật chất và `/health` nằm ngay sau stage. Khi chạy cục bộ, [Vite](../../frontend/vite.config.js) chuyển các đường dẫn này đến [máy chủ Python](../../backend/local_server.py) dùng chung handler với Lambda.
+Trên [AWS Amplify Hosting](../../infra/frontend.md), [ứng dụng React](../../frontend/src/api.js) gọi API trên cùng tên miền. Amplify chuyển tiếp yêu cầu đến stage của API Gateway. Khi chạy React trên máy cá nhân và gọi trực tiếp API Gateway, đặt `VITE_API_BASE_URL` bằng URL stage. Nhóm quản lý dùng tiền tố `/api`. Các đường dẫn cơ sở vật chất và `/health` nằm ngay sau stage. Khi chạy cục bộ, [Vite](../../frontend/vite.config.js) chuyển các đường dẫn này đến [máy chủ Python](../../backend/local_server.py) dùng chung handler với Lambda.
 
 ```mermaid
 flowchart LR
-    Client[React] -->|HTTPS| API[API Gateway REST API]
+    Client[React] -->|HTTPS| Amplify[AWS Amplify Hosting]
+    Amplify -->|HTTPS| API[API Gateway REST API]
     API -->|/api| Management[Management Lambda JWT]
     API -->|GET /health| Health[Health Lambda]
     API -->|/buildings| Building[Building Lambda]

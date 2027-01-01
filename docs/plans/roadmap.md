@@ -59,14 +59,15 @@ Một hạng mục chỉ được đánh dấu hoàn thành khi có mã nguồn 
 
 ### Tuần 4 — Kiểm thử tổng thể, báo cáo và demo
 
-**Cập nhật ngày 31/12/2026** · [Báo cáo và nhật ký](../reports/week-04.md) · [58 ảnh minh chứng](../../evidence/week-04/README.md)
+**Cập nhật ngày 31/12/2026** · [Báo cáo và nhật ký](../reports/week-04.md) · [65 ảnh minh chứng](../../evidence/week-04/README.md)
 
 - [x] Kiểm tra [thanh toán từ React](../../evidence/week-04/frontend/06-payment-rds.png), [gửi lại yêu cầu qua API Gateway](../../evidence/week-04/README.md#thanh-toán-qua-api-gateway) và đối soát giao dịch trên RDS.
-- [x] Kiểm tra [quản lý phòng, hồ sơ, phân bổ điện, bảo trì và trả phòng](../../evidence/week-04/frontend/README.md).
-- [x] Chạy [98 bài trên nhánh kiểm thử với MySQL](../../evidence/week-04/README.md#kiểm-thử-backend), gồm duyệt đơn và thanh toán đồng thời. Kiểm tra lại pytest mặc định, kiểm thử Frontend và build sau hợp nhất.
-- [x] Kiểm tra [CloudWatch](../../evidence/week-04/README.md#aws-và-cloudwatch), đặt thời hạn lưu log và [rà soát tài nguyên](../../evidence/week-04/README.md#rà-soát-tài-nguyên).
+- [x] Kiểm tra [quản lý phòng, hồ sơ, phân bổ điện, bảo trì và trả phòng](../../evidence/week-04/README.md#giao-diện-react).
+- [x] [Triển khai React trên AWS Amplify](../../evidence/week-04/README.md#triển-khai-giao-diện-trên-aws-amplify) và bổ sung [hướng dẫn theo vai trò](../user-guide.md).
+- [x] Chạy [98 bài trên nhánh kiểm thử với MySQL](../../evidence/week-04/README.md#kiểm-thử-với-mysql), gồm duyệt đơn và thanh toán đồng thời. Kiểm tra lại pytest mặc định, kiểm thử Frontend và build sau hợp nhất.
+- [x] Kiểm tra [CloudWatch](../../evidence/week-04/README.md#giám-sát-aws), đặt thời hạn lưu log và [rà soát tài nguyên](../../evidence/week-04/README.md#tối-ưu-tài-nguyên-aws).
 - [x] Cập nhật [hướng dẫn chạy](../../README.md), báo cáo, phân công, phạm vi AI hỗ trợ và [kịch bản trình diễn khi có hoặc hết phiên lab](../reports/week-04.md#kịch-bản-trình-diễn).
-- [ ] Chạy đủ 155 bài với MySQL trên phiên bản sau hợp nhất. Rà soát các điều kiện Postman còn thiếu, lỗi kết nối và lỗi tích hợp dịch vụ.
+- [ ] Chạy tất cả các bài kiểm thử với MySQL trên phiên bản sau hợp nhất. Rà soát các điều kiện Postman còn thiếu, lỗi kết nối và lỗi tích hợp dịch vụ.
 - [ ] Trước buổi trình diễn, kiểm tra quyền IAM, mạng, thông tin nhạy cảm và ngân sách thực tế. Sau buổi trình diễn, ghi nhận chi phí và các tài nguyên đã dừng, xóa hoặc giữ lại theo quy định của lab.
 
 **Tiêu chí hoàn thành:** có phiên bản được review, kết quả kiểm thử, tài liệu và kịch bản demo nhất quán; các lỗi còn lại có mức độ ảnh hưởng và người theo dõi.
